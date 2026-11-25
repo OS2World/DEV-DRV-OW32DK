@@ -8,7 +8,7 @@ A driver built with it is one mixed module: a thin 16-bit part, because the kern
 
 | Field | Details |
 |---|---|
-| Version | 0.11 (the thunk and two samples: a device driver and a file system) |
+| Version | 0.12 (the thunk, two samples, writable 32-bit globals, kernel memory and locks) |
 | Status | Early. Both samples work and pass their tests. See "What the kit does not do yet". |
 | Tested on | ArcaOS 5.1.2 virtual machine (VirtualBox), kernel 14.204 SMP running on one virtual CPU, 2026-11-25. No real hardware. |
 | License | BSD 3-clause, see [LICENSE](LICENSE). It can be used in GPL and in other drivers. |
@@ -21,7 +21,7 @@ A driver built with it is one mixed module: a thin 16-bit part, because the kern
 | Path | Content |
 |---|---|
 | `kit\thunk.asm` | `CALL32`: from 16-bit ring 0 code into the 32-bit core and back |
-| `kit\ow32dk.h` | the call record, `CALL32` for the 16-bit side, the entry of the core and the kernel (KEE) services for the 32-bit side |
+| `kit\ow32dk.h` | the call record, `CALL32` for the 16-bit side, the entry of the core and the kernel (KEE) services for the 32-bit side: user memory, kernel memory, spinlocks and mutexes |
 | [`samples\pdd\`](samples/pdd/README.md) | `OW32PDD.SYS`, a character device (`OW32DK$`) whose read, write and two control requests are done by the 32-bit core |
 | [`samples\ifs\`](samples/ifs/README.md) | `SAMPLE32.IFS`, a file system with a 32-bit core that serves a 6000 MB file: 64-bit seeks, reads and writes over 4 GB, directory and information calls |
 | `doc\` | architecture and rules, provenance, changes |
@@ -83,5 +83,6 @@ them: a bad driver can stop the boot (reset, Alt+F1, copy the backup over `C:\CO
 
 ## Changelog
 
+- 0.12 (2026-11-25): writable globals in the 32-bit core; kernel memory, spinlocks and mutexes from the core.
 - 0.11 (2026-11-25): the file system sample moved into the kit (`samples\ifs`) and uses the shared thunk and header.
 - 0.10 (2026-11-25): first release: the thunk, the header and the character device sample.

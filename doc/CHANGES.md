@@ -1,4 +1,6 @@
-# Unreleased (step 2)
+# Release 0.12 (2026-11-25)
+
+Tested in the same VM (one virtual CPU), with both samples loaded at once. Not tested on real hardware.
 
 - Writable globals in the 32-bit core work: build it with `wcc386 -zc -nd=C32`, which puts its data in a separate
   32-bit data object that stays resident. The device driver sample has a zeroed counter, an initialized one and an
