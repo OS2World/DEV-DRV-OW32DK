@@ -1,0 +1,37 @@
+/*
+ * pdd.h - definitions shared by the 16-bit part (pdd16.c) and the 32-bit core (core32.c) of the sample.
+ * Copyright (c) 2026 OS2World.  BSD 3-clause license, see LICENSE.
+ */
+#ifndef OW32PDD_H_INCLUDED
+#define OW32PDD_H_INCLUDED
+
+#include "ow32dk.h"
+
+/* operations of core_dispatch */
+#define OP_READ      1      /* a0 = destination 16:16, a1 = bytes wanted             -> bytes returned     */
+#define OP_WRITE     2      /* a0 = source 16:16, a1 = bytes, a2 = stats 16:16       -> bytes taken        */
+#define OP_GETINFO   3      /* a0 = user data 16:16, a1 = data length, a2 = stats    -> 0 or error code    */
+#define OP_UPPER     4      /* a0 = parameter 16:16, a1 = parameter length, a2 = data 16:16, a3 = length   */
+
+/* the IOCtl interface of the device (generic IOCtl) */
+#define OW32_CATEGORY    0xA6
+#define OW32_GETINFO     0x01
+#define OW32_UPPER       0x02
+
+/* counters kept in the 16-bit data segment and updated by the core */
+struct ow32_stats {
+    unsigned long writes;           /* write requests                */
+    unsigned long bytesWritten;
+    unsigned long checksum;         /* sum of all bytes written      */
+    unsigned long ioctls;
+};
+
+/* data returned by OW32_GETINFO */
+struct ow32_info {
+    unsigned long signature;        /* OW32_SIGNATURE                              */
+    unsigned long pointerSize;      /* 4: the answer comes from 32-bit code        */
+    struct ow32_stats stats;
+};
+#define OW32_SIGNATURE   0x3233574FUL       /* "OW32" */
+
+#endif

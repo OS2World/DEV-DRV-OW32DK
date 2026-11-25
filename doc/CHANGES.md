@@ -1,0 +1,26 @@
+# Release 0.10 (2026-11-25)
+
+First release of OW32DK: the 16-bit to 32-bit transition and one sample. Tested in the ArcaOS 5.1.2 virtual machine
+(kernel 14.204 SMP, one virtual CPU). Not tested on real hardware.
+
+Assembler: Open Watcom `wasm`.
+
+| File | What |
+|---|---|
+| `kit\thunk.asm` | `CALL32(op, pcall)` |
+| `kit\ow32dk.h` | `struct ow32_call`, `OW32_FP`, and for the core `core_dispatch`, `KernCopyIn`, `KernCopyOut`, `KernSelToFlat`, `OW32_FLAT` |
+| `samples\pdd\src\hdr.asm` | device header (`OW32DK$`) and strategy entry |
+| `samples\pdd\src\pdd16.c` | the 16-bit strategy routine: INIT (ring 3, boot messages), open, close, flush, read, write, generic IOCtl |
+| `samples\pdd\src\devhlp.asm` | `PhysToVirt` |
+| `samples\pdd\src\tail.asm` | end-of-resident markers |
+| `samples\pdd\src\core32.c` | the 32-bit core: read, write with checksum, information, upper case |
+| `samples\pdd\src\pdd.h`, `version.h` | shared definitions, version |
+| `samples\pdd\test\` | `pddtest.c`, `compile_gcc.cmd`, `run_tests.cmd` |
+| `Makefile.wat`, `compile_wat.cmd` | build of the samples (`bin\pdd\ow32pdd.sys`, about 3 KB) |
+
+Found on the way:
+
+- The first test run trapped (general protection in the 16-bit code): a macro cast the address of a field of the
+  request packet to a near pointer. `OW32_FP` now casts to a far pointer.
+- Before the first run: the 32-bit core's constants had been placed past the end-of-resident marker. The core is now
+  built with `wcc386 -zc`.
