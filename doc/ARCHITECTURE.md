@@ -14,6 +14,8 @@ linked as one LX physical device driver (`wlink format os2 lx phys`, `option mix
 
 The 32-bit code object stays in memory after initialization (shown on the VM: the first request after boot runs it).
 
+A file system (`samples\ifs`) is built the same way: its `FS_*` entry points are the 16-bit boundary.
+
 ## CALL32
 
 ```text
@@ -56,6 +58,22 @@ Each of these cost a trap or a hang, or was found before one.
 |---|---|---|
 | generic IOCtl | 16:16 virtual addresses | `KernSelToFlat` in the core, then `KernCopyIn` / `KernCopyOut` |
 | read, write | the **physical** address of the buffer | `PhysToVirt` in 16-bit code (`devhlp.asm`), then `KernSelToFlat` in the core; the address is valid until the strategy routine returns or the driver blocks |
+
+## File systems: the 32-bit entry points
+
+On ArcaOS (kernel 14.204) a 16-bit file system gets only 32-bit file offsets: `DosSetFilePtrL` reaches it through the
+old 32-bit `FS_CHGFILEPTR`, and the upper bits are lost. A file system that exports `FS32_ATTRIBUTE` (the same value
+as `FS_ATTRIBUTE`) is called through the `FS32_*` entries instead, directly in the 32-bit code, with flat pointers and
+64-bit offsets; no thunk is involved. It must then also provide `FS32_READ` and `FS32_WRITE`: if they are missing the
+kernel jumps to address 0 and the system traps. The cache entries (`FS32_READFILEATCACHE`, `FS32_RETURNFILECACHE`) are
+not required.
+
+- The `FS32_*` entries use the system linkage (arguments on the stack, the caller removes them): in C use cdecl
+  (`-ecc`) and export `FS32_X=_FS32_X`.
+- Offsets in the packed kernel part of the open file (`sffsi`), confirmed on the VM: 18 `sfi_size` (32 bit, clamp it
+  to 4 GB - 1), 22 `sfi_position` (clamp), 42 and 46 `sfi_sizel` (64 bit), 50 and 54 `sfi_positionl`.
+- `FS_FINDFIRST` fills the same records as 16-bit file systems (levels 1, 2, 11, 12). When the kernel passes the flag
+  `FIND_POSITION`, every record starts with a 4-byte position; without it the name shifts by four bytes.
 
 ## Next steps for the kit
 

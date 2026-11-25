@@ -13,8 +13,10 @@ echo Building the OW32DK samples ...
 "%WATCOM%\BINP\WMAKE.EXE" -a -z -f Makefile.wat > compile.log 2>&1
 if errorlevel 1 goto build_failed
 if not exist bin\pdd\ow32pdd.sys goto missing_output
-echo OK: bin\pdd\ow32pdd.sys
+if not exist bin\ifs\sample32.ifs goto missing_output
+echo OK: bin\pdd\ow32pdd.sys bin\ifs\sample32.ifs
 dir bin\pdd\ow32pdd.sys
+dir bin\ifs\sample32.ifs
 echo Build log: compile.log
 exit 0
 
@@ -34,5 +36,5 @@ echo FAILED: Open Watcom build failed. See compile.log.
 exit 1
 
 :missing_output
-echo FAILED: bin\pdd\ow32pdd.sys was not produced. See compile.log.
+echo FAILED: a driver was not produced. See compile.log.
 exit 1

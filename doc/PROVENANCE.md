@@ -9,17 +9,22 @@ third-party driver kit is included, linked or needed to build it.
 |---|---|
 | `samples\pdd\src\hdr.asm`, `tail.asm` | `hdr.asm` and `tail.asm` of `DEV-SAMPLE-DRV-NET-NDISWDG` (BSD 3-clause, Martin Iturbide) |
 | message and parameter code and the INIT request layout in `samples\pdd\src\pdd16.c` | `init.c` and `ndis.h` of the same project |
-| `kit\thunk.asm` | the thunk of `DEV-SAMPLE-DRV-FILESYS-WatcomIFS32` (this project's authors) |
+| `kit\thunk.asm` | the thunk written for the file system sample (this project's authors) |
+| `samples\ifs\src\` | the 16-bit sample `DEV-SAMPLE-DRV-FILESYS-WatcomIFS` (BSD 3-clause): `sample.c`, `bootmsg.*`, `version.h`, `fsd.h` (its clean-room header, with `FSA_LARGEFILE` added), `sample_exports.lnk`; `core32.c` is new. The sample was first developed as `DEV-SAMPLE-DRV-FILESYS-WatcomIFS32` (not published) and moved here for 0.11. |
 
 ## Interface facts and where they came from
 
 | Source | License | What was used |
 |---|---|---|
 | OS/2 Physical Device Driver Reference (IBM, public documentation) | documentation | the request packets (read, write, generic IOCtl, open, close) and the register interface of `PhysToVirt`. They were written from knowledge of that reference and then confirmed by the tests on the VM; no text or sample code of it was copied. |
-| VBoxSF, the OS/2 shared-folder file system of VirtualBox | MIT | that a 32-bit core is entered with `KernThunkStackTo32` / `KernThunkStackTo16` and that 16:16 pointers are converted with `KernSelToFlat` (read for the file system sample; `thunk.asm` is written independently) |
+| VBoxSF, the OS/2 shared-folder file system of VirtualBox (`VBoxSF.def`, `VBoxSFA.asm`, `VBoxSFFile.cpp`) | MIT | that a 32-bit IFS keeps the 16-bit `FS_*` entries and thunks into 32-bit code with `KernThunkStackTo32` / `KernThunkStackTo16`, converting 16:16 pointers with `KernSelToFlat`; which `FS32_*` entries it exports; that `FS_ATTRIBUTE` and `FS32_ATTRIBUTE` are one value. `thunk.asm` is written independently. |
+| Arca Noae FAT32 sources and the exFAT driver of OS2World | GPL / LGPL | that unfinished `FS32_*` stubs make a driver unusable once `FS32_ATTRIBUTE` is exported; the names and field order of the find records (`FILEFNDBUF3` and friends) |
 | Netlabs ext2 file system driver, comments | GPL v2 | that initialization runs in ring 3 and where `Dos32FlatCS` / `Dos32FlatDS` come from; facts only |
 | `impkee.def` of the LXAPI32 kit | GPL v2 or later | ordinal numbers and names of the KEE functions |
 | link makefiles (`tools\*.drv`) of `DRV-NET-Multimac`, seen shortly before the kit was started, while checking whether those drivers are 32-bit | GPL | they confirm that a mixed 16/32-bit device driver is linked as `format os2 lx phys` with `option mixed1632`, which the exFAT and sample file systems already used; no code was copied |
+
+IBM Toolkit or DDK headers were not used for the file system sample: `fsd.h` is clean-room, and the 64-bit open-file
+offsets and record details were confirmed by experiment.
 
 Everything else was found by experiment on the VM (see `ARCHITECTURE.md`).
 

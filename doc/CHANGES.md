@@ -1,3 +1,14 @@
+# Release 0.11 (2026-11-25)
+
+The file system sample joins the kit. Tested in the same VM, with both samples loaded at once.
+
+| File | What |
+|---|---|
+| `samples\ifs\src\` | `SAMPLE32.IFS`, until now the separate (unpublished) project `DEV-SAMPLE-DRV-FILESYS-WatcomIFS32` 0.10. `sample.c` and `core32.c` now use `kit\ow32dk.h` (`struct ow32_call`, `OW32_FP`, `OW32_FLAT`) and the shared `kit\thunk.asm` instead of their own copies; the operation codes are in the new `ifs32.h`. The core is now built with `-zc`, as the kit rules ask. Version 0.11. |
+| `samples\ifs\test\` | `bigtest32.c`, `fsc32.c` and their scripts, unchanged |
+| `samples\pdd\README.md`, `samples\ifs\README.md` | each sample has its own README; the root README describes the kit |
+| `Makefile.wat`, `compile_wat.cmd` | build both samples (`bin\pdd\`, `bin\ifs\`) |
+
 # Release 0.10 (2026-11-25)
 
 First release of OW32DK: the 16-bit to 32-bit transition and one sample. Tested in the ArcaOS 5.1.2 virtual machine

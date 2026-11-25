@@ -1,0 +1,46 @@
+# OW32DK sample: character device driver
+
+`OW32PDD.SYS` registers the character device `OW32DK$`. The 16-bit part handles the request packets; the 32-bit core
+does the work.
+
+| Request | What the core does |
+|---|---|
+| read | returns the text `Hello from the OW32DK 32-bit core.` (cut to the size asked for) |
+| write | counts the bytes and adds them up (checksum) |
+| generic IOCtl, category `0xA6`, function 1 | returns a signature, the pointer size (4) and the counters |
+| generic IOCtl, category `0xA6`, function 2 | returns the parameter text in upper case (up to 128 bytes) |
+
+Build from the project root (`compile_wat.cmd`); the driver is `bin\pdd\ow32pdd.sys`.
+
+## Install
+
+1. Back up `CONFIG.SYS`.
+2. Copy `ow32pdd.sys` somewhere (for example `C:\OW32`).
+3. Add `DEVICE=C:\OW32\OW32PDD.SYS [parameters]` and reboot.
+
+## Parameters and boot messages
+
+Messages follow the EDM2 "Suggestion for OS/2 and eComStation Drivers Arguments": quiet by default, every line starts
+with `OW32PDD: `.
+
+| Parameter | Effect |
+|---|---|
+| `/V` | print the version and build date |
+| `/Q` | no messages at all |
+| `/W` | wait for a key after the messages |
+| `/AA` | beep when the driver loaded |
+
+Only `/V` was run on the VM.
+
+## Test
+
+```text
+cd samples\pdd\test
+compile_gcc.cmd        (builds pddtest.exe with GCC 9; log: compile_gcc.log)
+run_tests.cmd          (log: run_tests.log)
+```
+
+`pddtest.exe` opens `OW32DK$`, asks for information (a pointer size of 4 shows that the answer comes from 32-bit
+code), converts a text to upper case, reads the message of the core (whole and 5 bytes), writes 4000 bytes and compares
+the checksum the core computed, and then runs 2000 rounds of a read and an IOCtl. The last line is
+`RESULT: all good (0 bad)` when everything passed.
