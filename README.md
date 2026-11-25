@@ -69,8 +69,9 @@ them: a bad driver can stop the boot (reset, Alt+F1, copy the backup over `C:\CO
 
 ## What the kit does not do yet
 
-- **Kernel driver services (DevHlp) from 32-bit code**, memory allocation and locks. The sample's only DevHelp call,
-  `PhysToVirt`, is made in 16-bit code.
+- **Kernel driver services (DevHlp) from 32-bit code.** The sample's only DevHelp call, `PhysToVirt`, is made in
+  16-bit code. (Kernel memory and locks do work from the core.)
+- **Real contention.** The locks have only been taken by one caller at a time.
 - **Interrupts, PCI and memory-mapped hardware.** Not tried.
 - **Several callers at once.** The samples keep one call record and do no locking. They were tested from one program
   at a time on one virtual CPU.

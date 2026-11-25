@@ -3,6 +3,10 @@
 - Writable globals in the 32-bit core work: build it with `wcc386 -zc -nd=C32`, which puts its data in a separate
   32-bit data object that stays resident. The device driver sample has a zeroed counter, an initialized one and an
   80 KB array that the test checks (initial value kept, counts across calls, pattern kept over 4000 calls).
+- Kernel memory and locks from the core: `kit\ow32dk.h` declares `KernVMAlloc` / `KernVMFree`, the spinlock and the
+  mutex functions. The device driver sample allocates them on its first request: a 1 MB fixed block (pattern checked
+  while holding a mutex) and a counter under a spinlock that must equal the call counter.
+- Both samples are now built with `-nd=C32`.
 
 # Release 0.11 (2026-11-25)
 

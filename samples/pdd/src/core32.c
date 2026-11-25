@@ -15,6 +15,50 @@ static unsigned long coreSeed = OW32_SEED;
 #define BIG_WORDS  20000                /* 80000 bytes: more than the 64 KB of a 16-bit data segment */
 static unsigned long coreBig[BIG_WORDS];
 
+/* Kernel memory and locks.  They cannot be set up at INIT time (ring 3), so the first request does it.  The kernel
+   serializes the strategy calls of this driver, so two first requests cannot race here. */
+#define HEAP_BYTES  (1024UL * 1024UL)
+static int           ready;
+static unsigned long setupRc;
+static ow32_spinlock spin;
+static ow32_mutex    mutex;
+static unsigned long *heap;             /* HEAP_BYTES of fixed kernel memory, filled with a pattern */
+static unsigned long lockedCalls;
+
+static unsigned long HeapWord(unsigned long i)
+{
+    return (i * 2246822519UL) ^ 0xA5A5A5A5UL;
+}
+
+static void CoreSetup(void)
+{
+    void *lin = 0, *phys = 0;
+    unsigned long i;
+
+    setupRc = KernAllocSpinLock(&spin);
+    if (!setupRc) setupRc = KernAllocMutexLock(&mutex);
+    if (!setupRc) setupRc = KernVMAlloc(HEAP_BYTES, OW32_VMA_FIXED, &lin, &phys, 0);
+    if (!setupRc) {
+        heap = (unsigned long *)lin;
+        for (i = 0; i < HEAP_BYTES / 4; i++)
+            heap[i] = HeapWord(i);
+        ready = 1;
+    }
+}
+
+/* the whole block, read while holding the mutex */
+static unsigned long HeapCheck(void)
+{
+    unsigned long i, ok = 1;
+
+    if (!heap) return 0;
+    KernRequestExclusiveMutex(&mutex);
+    for (i = 0; i < HEAP_BYTES / 4; i++)
+        if (heap[i] != HeapWord(i)) { ok = 0; break; }
+    KernReleaseExclusiveMutex(&mutex);
+    return ok;
+}
+
 static unsigned long DoRead(struct ow32_call *c)
 {
     static const char hello[] = "Hello from the OW32DK 32-bit core.\r\n";
@@ -50,6 +94,10 @@ static unsigned long DoGetInfo(struct ow32_call *c)
     info.signature = OW32_SIGNATURE;
     info.pointerSize = sizeof(void *);
     info.stats = *st;
+    info.setupRc = setupRc;
+    info.lockedCalls = lockedCalls;
+    info.heapKB = heap ? HEAP_BYTES / 1024 : 0;
+    info.heapOk = HeapCheck();
     info.coreCalls = coreCalls;
     info.coreSeed = coreSeed++;
     {
@@ -81,6 +129,13 @@ static unsigned long DoUpper(struct ow32_call *c)
 unsigned long core_dispatch(unsigned long op, struct ow32_call *pcall)
 {
     coreCalls++;
+    if (!ready && !setupRc)
+        CoreSetup();
+    if (ready) {
+        KernAcquireSpinLock(&spin);
+        lockedCalls++;
+        KernReleaseSpinLock(&spin);
+    }
     switch (op) {
     case OP_READ:    return DoRead(pcall);
     case OP_WRITE:   return DoWrite(pcall);

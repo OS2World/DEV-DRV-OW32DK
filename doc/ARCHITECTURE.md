@@ -55,6 +55,21 @@ Each of these cost a trap or a hang, or was found before one.
 9. KEE imports have a leading underscore for the C side (`_KernCopyOut`) and none for assembler
    (`KernThunkStackTo32`).
 
+## Memory and locks
+
+The core calls the kernel's 32-bit services (KEE) directly; `kit\ow32dk.h` declares them and the link imports them
+from `KEE` by ordinal: `KernVMAlloc` 60, `KernVMFree` 61, `KernAllocSpinLock` 10, `KernAcquireSpinLock` 12,
+`KernReleaseSpinLock` 13, `KernAllocMutexLock` 20, `KernRequestExclusiveMutex` 25, `KernReleaseExclusiveMutex` 26.
+
+- **Set them up on the first request,** not at `INIT` (ring 3). In the sample the kernel serializes the strategy calls,
+  so two first requests cannot race; a driver whose calls can run in parallel needs its own guard.
+- `KernVMAlloc(size, OW32_VMA_FIXED, &lin, &phys, 0)` returns resident memory; 1 MB was tested. It may block, so call it
+  only in task time.
+- A spinlock must be held only briefly, and nothing that can block may run while it is held. A mutex may block: task
+  time only.
+- Free functions for locks exist but do nothing on this kernel family (according to the public-domain `kee.h`), so the
+  kit does not declare them. The sample keeps its block and locks for as long as the driver is loaded.
+
 ## Talking to user memory
 
 | Request | What the packet gives | How the sample reaches it |
@@ -80,5 +95,5 @@ not required.
 
 ## Next steps for the kit
 
-DevHelp services callable from the core, memory and locks, then PCI, memory-mapped registers
+DevHelp services callable from the core (a 32-bit to 16-bit transition), then PCI, memory-mapped registers
 and interrupts. Entering 32-bit code from an interrupt is untested and is the largest open question.

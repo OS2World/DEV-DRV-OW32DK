@@ -30,7 +30,7 @@ ISRC = samples\ifs\src
 IBIN = bin\ifs
 IFS = $(IBIN)\sample32.ifs
 ICFLAGS = -i=$(WATCOM)\h\os21x -i=$(ISRC) -i=$(KIT) -bt=os2 -ms -s -zdp -zff -zgf -zu -zl -zq -wx
-ICFLAGS32 = -i=$(ISRC) -i=$(KIT) -bt=os2 -3 -mf -ecc -s -zl -zc -zq -nt=_TEXT32 -nc=CODE -wx
+ICFLAGS32 = -i=$(ISRC) -i=$(KIT) -bt=os2 -3 -mf -ecc -s -zl -zc -zq -nt=_TEXT32 -nc=CODE -nd=C32 -wx
 IOBJS = $(IBIN)\sample.obj $(IBIN)\bootmsg.obj $(IBIN)\thunk.obj $(IBIN)\core32.obj
 IHDRS = $(ISRC)\ifs32.h $(ISRC)\fsd.h $(ISRC)\version.h $(ISRC)\bootmsg.h $(KIT)\ow32dk.h
 
@@ -59,6 +59,14 @@ import _KernSelToFlat KEE.66
 import KernSelToFlat KEE.66
 import KernThunkStackTo16 KEE.40
 import KernThunkStackTo32 KEE.41
+import _KernVMAlloc KEE.60
+import _KernVMFree KEE.61
+import _KernAllocSpinLock KEE.10
+import _KernAcquireSpinLock KEE.12
+import _KernReleaseSpinLock KEE.13
+import _KernAllocMutexLock KEE.20
+import _KernRequestExclusiveMutex KEE.25
+import _KernReleaseExclusiveMutex KEE.26
 file $(BIN)\hdr.obj
 file $(BIN)\pdd16.obj
 file $(BIN)\devhlp.obj

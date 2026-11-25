@@ -13,7 +13,7 @@
 
 #pragma pack(1)
 struct stats { ULONG writes, bytesWritten, checksum, ioctls; };
-struct info  { ULONG signature, pointerSize; struct stats s; ULONG coreCalls, coreSeed, coreFill; };
+struct info  { ULONG signature, pointerSize; struct stats s; ULONG coreCalls, coreSeed, coreFill, setupRc, lockedCalls, heapKB, heapOk; };
 #pragma pack()
 
 static int bad = 0;
@@ -35,6 +35,11 @@ static struct info getinfo(void)
         printf("  core globals: calls=%lu seed=0x%08lX big array kept=%lu\n", i.coreCalls, i.coreSeed, i.coreFill);
         if ((i.coreSeed & 0xFFFF0000UL) != 0x5EED0000UL || i.coreSeed != firstSeed + gets || i.coreCalls <= lastCalls
             || i.coreFill != 1) { printf("  <<< BAD globals\n"); bad++; }
+        printf("  kernel memory and locks: setup rc=%lu locked calls=%lu heap=%lu KB kept=%lu\n",
+               i.setupRc, i.lockedCalls, i.heapKB, i.heapOk);
+        if (i.setupRc || i.lockedCalls != i.coreCalls || i.heapKB != 1024 || i.heapOk != 1) {
+            printf("  <<< BAD memory or locks\n"); bad++;
+        }
         lastCalls = i.coreCalls;
         gets++;
     }

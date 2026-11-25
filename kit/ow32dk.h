@@ -26,6 +26,30 @@ extern unsigned long KernCopyIn(void *pvKernel, const void *pvUser, unsigned lon
 extern unsigned long KernCopyOut(void *pvUser, const void *pvKernel, unsigned long cb);
 extern unsigned long KernSelToFlat(unsigned long addr16);
 #define OW32_FLAT(x)  ((void *)KernSelToFlat(x))
+
+/* ---- memory (KEE.60, KEE.61) --------------------------------------------- */
+/* flags of KernVMAlloc, the VMDHA_* values of DevHlp VMAlloc */
+#define OW32_VMA_FIXED    0x0002UL      /* resident, never swapped out            */
+#define OW32_VMA_CONTIG   0x0008UL      /* physically contiguous                  */
+/* Both return 0 on success.  physaddr receives the physical address of a contiguous block.  May block: call from
+   task time only. */
+extern unsigned long KernVMAlloc(unsigned long size, unsigned long flags, void **linaddr, void **physaddr,
+                                 short *sel);
+extern unsigned long KernVMFree(void *linaddr);
+
+/* ---- locks (KEE.10 to KEE.13 spinlocks, KEE.20 to KEE.26 mutexes) -------- */
+/* Allocate a lock once, before using it (not at INIT time: that runs in ring 3).  The kernel's "free" functions for
+   locks do nothing on this kernel family, so the kit does not offer them. */
+typedef unsigned long ow32_spinlock;
+typedef struct { unsigned long m[2]; } ow32_mutex;
+
+extern unsigned long KernAllocSpinLock(ow32_spinlock *sl);
+extern void KernAcquireSpinLock(ow32_spinlock *sl);     /* hold it only briefly; never block while holding it */
+extern void KernReleaseSpinLock(ow32_spinlock *sl);
+
+extern unsigned long KernAllocMutexLock(ow32_mutex *ml);
+extern void KernRequestExclusiveMutex(ow32_mutex *ml);  /* may block: task time only */
+extern void KernReleaseExclusiveMutex(ow32_mutex *ml);
 #endif
 
 #endif

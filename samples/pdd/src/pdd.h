@@ -35,6 +35,11 @@ struct ow32_info {
     unsigned long coreCalls;        /* a zeroed global: calls of core_dispatch since the driver loaded  */
     unsigned long coreSeed;         /* an initialized global: OW32_SEED + the number of GETINFO calls    */
     unsigned long coreFill;         /* 1 if a large zeroed global array kept the pattern written to it   */
+    /* kernel memory and locks, set up by the first request */
+    unsigned long setupRc;          /* 0, or the first error of the allocations                          */
+    unsigned long lockedCalls;      /* calls counted under a spinlock (equals coreCalls)                  */
+    unsigned long heapKB;           /* size of the allocated block in KB                                  */
+    unsigned long heapOk;           /* 1 if the block kept its pattern (checked while holding a mutex)    */
 };
 #define OW32_SEED        0x5EED0000UL
 #define OW32_SIGNATURE   0x3233574FUL       /* "OW32" */
