@@ -17,6 +17,10 @@ extern unsigned long far pascal CALL32(unsigned short op, void far *pcall);
 /* A far pointer variable (or a far pointer field of a structure behind a far pointer) as one 16:16 value.
    The cast must be to a FAR pointer: a near one silently drops the segment of &(p) and reads through DS. */
 #define OW32_FP(p)  (*(unsigned long __far *)&(p))
+/* Only for drivers that link kit\down.asm: the core calls ow32_call16(op, arg), which runs this function of the
+   driver in 16-bit code (SS != DS) and returns its result to the core.  Use it for kernel services that only have a
+   16-bit interface (DevHelp). */
+unsigned long __cdecl ow32_down(unsigned short op, unsigned long arg);
 #else
 /* 32-bit side: the function the thunk calls; every core provides it. */
 unsigned long core_dispatch(unsigned long op, struct ow32_call *pcall);
@@ -26,6 +30,9 @@ extern unsigned long KernCopyIn(void *pvKernel, const void *pvUser, unsigned lon
 extern unsigned long KernCopyOut(void *pvUser, const void *pvKernel, unsigned long cb);
 extern unsigned long KernSelToFlat(unsigned long addr16);
 #define OW32_FLAT(x)  ((void *)KernSelToFlat(x))
+
+/* From the core down into 16-bit code (kit\down.asm; the driver provides ow32_down).  Only while inside CALL32. */
+extern unsigned long ow32_call16(unsigned long op, unsigned long arg);
 
 /* ---- memory (KEE.60, KEE.61) --------------------------------------------- */
 /* flags of KernVMAlloc, the VMDHA_* values of DevHlp VMAlloc */

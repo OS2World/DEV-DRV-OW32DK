@@ -13,7 +13,7 @@
 
 #pragma pack(1)
 struct stats { ULONG writes, bytesWritten, checksum, ioctls; };
-struct info  { ULONG signature, pointerSize; struct stats s; ULONG coreCalls, coreSeed, coreFill, setupRc, lockedCalls, heapKB, heapOk; };
+struct info  { ULONG signature, pointerSize; struct stats s; ULONG coreCalls, coreSeed, coreFill, setupRc, lockedCalls, heapKB, heapOk, downEcho, linDevHlp, linKee, downCalls; };
 #pragma pack()
 
 static int bad = 0;
@@ -39,6 +39,11 @@ static struct info getinfo(void)
                i.setupRc, i.lockedCalls, i.heapKB, i.heapOk);
         if (i.setupRc || i.lockedCalls != i.coreCalls || i.heapKB != 1024 || i.heapOk != 1) {
             printf("  <<< BAD memory or locks\n"); bad++;
+        }
+        printf("  calls down to 16-bit: echo=0x%08lX VirtToLin=0x%08lX KernSelToFlat=0x%08lX count=%lu\n",
+               i.downEcho, i.linDevHlp, i.linKee, i.downCalls);
+        if (i.downEcho != 0x12345679UL || !i.linDevHlp || i.linDevHlp != i.linKee) {
+            printf("  <<< BAD call down\n"); bad++;
         }
         lastCalls = i.coreCalls;
         gets++;
@@ -108,6 +113,17 @@ int main(void)
     printf("2000 rounds of read + IOCtl: %s\n", round == 2000 ? "done" : "stopped");
 
     a = getinfo();      /* the globals after more than 4000 further calls */
+    {
+        /* many round trips core -> 16-bit -> core */
+        struct info g;
+        ULONG pl, dl, rc2, k;
+        for (k = 0; k < 500; k++) {
+            pl = 0; dl = sizeof g;
+            rc2 = DosDevIOCtl(h, OW32_CATEGORY, OW32_GETINFO, NULL, 0, &pl, &g, sizeof g, &dl);
+            if (rc2 || g.downEcho != 0x12345679UL || g.linDevHlp != g.linKee) { printf("round %lu call down  <<< BAD\n", k); bad++; break; }
+        }
+        printf("500 more GETINFO rounds with calls down: %s (calls down: %lu)\n", k == 500 ? "done" : "stopped", g.downCalls);
+    }
     DosClose(h);
     printf(bad ? "RESULT: %d BAD\n" : "RESULT: all good (%d bad)\n", bad);
     return bad ? 1 : 0;

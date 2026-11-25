@@ -21,7 +21,7 @@ CFLAGS32 = -i=$(SRC) -i=$(KIT) -bt=os2 -3 -mf -ecc -s -zl -zc -zq -nt=_TEXT32 -n
 AFLAGS = -zq
 
 # hdr.obj must be first (device header at offset 0); tail.obj ends the resident 16-bit part.
-OBJS = $(BIN)\hdr.obj $(BIN)\pdd16.obj $(BIN)\devhlp.obj $(BIN)\thunk.obj $(BIN)\core32.obj $(BIN)\tail.obj
+OBJS = $(BIN)\hdr.obj $(BIN)\pdd16.obj $(BIN)\devhlp.obj $(BIN)\thunk.obj $(BIN)\down.obj $(BIN)\core32.obj $(BIN)\tail.obj
 
 HDRS = $(SRC)\pdd.h $(SRC)\version.h $(KIT)\ow32dk.h
 
@@ -71,6 +71,7 @@ file $(BIN)\hdr.obj
 file $(BIN)\pdd16.obj
 file $(BIN)\devhlp.obj
 file $(BIN)\thunk.obj
+file $(BIN)\down.obj
 file $(BIN)\core32.obj
 file $(BIN)\tail.obj
 <<
@@ -94,6 +95,11 @@ $(BIN)\thunk.obj: $(KIT)\thunk.asm
 	@if not exist bin mkdir bin
 	@if not exist $(BIN) mkdir $(BIN)
 	$(ASM) $(AFLAGS) -fo=$@ $(KIT)\thunk.asm
+
+$(BIN)\down.obj: $(KIT)\down.asm
+	@if not exist bin mkdir bin
+	@if not exist $(BIN) mkdir $(BIN)
+	$(ASM) $(AFLAGS) -fo=$@ $(KIT)\down.asm
 
 $(BIN)\pdd16.obj: $(SRC)\pdd16.c $(HDRS)
 	@if not exist bin mkdir bin

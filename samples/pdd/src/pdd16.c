@@ -25,6 +25,7 @@ typedef unsigned long  DWORD;
 extern BYTE end_of_code;                /* last byte of the resident code (tail.asm) */
 extern BYTE end_of_data;                /* last byte of the resident data            */
 extern WORD __far __pascal PHYSTOVIRT(DWORD phys, WORD cb, void __far * __far *pvirt);
+extern DWORD __far __pascal VIRTTOLIN(WORD sel, DWORD off);
 
 /* ---- DOS calls used at INIT time (imports) ------------------------------- */
 extern WORD __far __pascal DosRead(WORD hf, void __far *buf, WORD len, WORD __far *got);
@@ -238,6 +239,18 @@ static WORD doIoctl(RPIOCTL __far *io)
     }
     stats.ioctls++;
     return result == 0 ? ST_DONE : (ST_DONE | ST_ERROR | ERR_GENERAL);
+}
+
+/* Called by the 32-bit core through ow32_call16 (kit\down.asm): the services that need 16-bit code. */
+unsigned long __cdecl ow32_down(unsigned short op, unsigned long arg)
+{
+    switch (op) {
+    case DOWN_ECHO:                 /* proves the round trip alone */
+        return arg + 1;
+    case DOWN_VIRTTOLIN:            /* arg: a 16:16 address; DevHlp VirtToLin gives its linear address */
+        return VIRTTOLIN((WORD)(arg >> 16), arg & 0xFFFFUL);
+    }
+    return 0;
 }
 
 /* strategy routine, called from hdr.asm with the request packet */

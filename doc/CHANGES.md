@@ -1,3 +1,10 @@
+# Unreleased
+
+- `kit\down.asm`: `ow32_call16(op, arg)` goes from the 32-bit core down into 16-bit code, where the driver's
+  `ow32_down(op, arg)` can make DevHelp calls, and returns its result. The device driver sample tests it: an echo and
+  DevHelp `VirtToLin` (new in `devhlp.asm`), whose result must equal `KernSelToFlat` of the same address; checked on
+  the VM over 1008 calls down.
+
 # Release 0.12 (2026-11-25)
 
 Tested in the same VM (one virtual CPU), with both samples loaded at once. Not tested on real hardware.

@@ -24,6 +24,7 @@ static ow32_spinlock spin;
 static ow32_mutex    mutex;
 static unsigned long *heap;             /* HEAP_BYTES of fixed kernel memory, filled with a pattern */
 static unsigned long lockedCalls;
+static unsigned long downCalls;        /* calls down into 16-bit code */
 
 static unsigned long HeapWord(unsigned long i)
 {
@@ -94,6 +95,11 @@ static unsigned long DoGetInfo(struct ow32_call *c)
     info.signature = OW32_SIGNATURE;
     info.pointerSize = sizeof(void *);
     info.stats = *st;
+    info.downEcho = ow32_call16(DOWN_ECHO, 0x12345678UL);
+    info.linDevHlp = ow32_call16(DOWN_VIRTTOLIN, c->a[2]);     /* a2: 16:16 address of the counters */
+    info.linKee = KernSelToFlat(c->a[2]);
+    downCalls += 2;
+    info.downCalls = downCalls;
     info.setupRc = setupRc;
     info.lockedCalls = lockedCalls;
     info.heapKB = heap ? HEAP_BYTES / 1024 : 0;

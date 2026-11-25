@@ -13,6 +13,10 @@
 #define OP_GETINFO   3      /* a0 = user data 16:16, a1 = data length, a2 = stats    -> 0 or error code    */
 #define OP_UPPER     4      /* a0 = parameter 16:16, a1 = parameter length, a2 = data 16:16, a3 = length   */
 
+/* operations of ow32_down (16-bit code called from the core) */
+#define DOWN_ECHO       1      /* returns arg + 1                                        */
+#define DOWN_VIRTTOLIN  2      /* DevHlp VirtToLin of the 16:16 address in arg           */
+
 /* the IOCtl interface of the device (generic IOCtl) */
 #define OW32_CATEGORY    0xA6
 #define OW32_GETINFO     0x01
@@ -40,6 +44,11 @@ struct ow32_info {
     unsigned long lockedCalls;      /* calls counted under a spinlock (equals coreCalls)                  */
     unsigned long heapKB;           /* size of the allocated block in KB                                  */
     unsigned long heapOk;           /* 1 if the block kept its pattern (checked while holding a mutex)    */
+    /* calls from the core down into 16-bit code */
+    unsigned long downEcho;         /* result of DOWN_ECHO with 0x12345678: 0x12345679                    */
+    unsigned long linDevHlp;        /* linear address of the counters, from DevHlp VirtToLin (16-bit)     */
+    unsigned long linKee;           /* the same address from KernSelToFlat (32-bit)                       */
+    unsigned long downCalls;        /* calls down made so far                                             */
 };
 #define OW32_SEED        0x5EED0000UL
 #define OW32_SIGNATURE   0x3233574FUL       /* "OW32" */

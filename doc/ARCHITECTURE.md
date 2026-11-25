@@ -55,6 +55,27 @@ Each of these cost a trap or a hang, or was found before one.
 9. KEE imports have a leading underscore for the C side (`_KernCopyOut`) and none for assembler
    (`KernThunkStackTo32`).
 
+## CALL16: from the core down to 16-bit code
+
+DevHelp services (and other 16-bit kernel interfaces) can only be called from 16-bit code. A driver that links
+`kit\down.asm` gets:
+
+```text
+core (32 bit):   unsigned long ow32_call16(unsigned long op, unsigned long arg);
+driver (16 bit): unsigned long __cdecl ow32_down(unsigned short op, unsigned long arg);
+```
+
+`ow32_call16` saves the registers on the flat stack, calls `KernThunkStackTo16` (the same stack, now through its 16-bit
+alias), far-jumps into 16-bit code, loads the driver's data segment and calls `ow32_down`. The result is moved to ESI,
+which the thunk routines leave alone; a far jump through `Dos32FlatCS` goes back, DS and ES are loaded with
+`Dos32FlatDS` **before** `KernThunkStackTo32`, and the registers are restored.
+
+- Call it only from the core, while it runs inside `CALL32`.
+- `ow32_down` runs with SS != DS on the thunk stack: keep it small and build it with `-zu`.
+- Pointers cross as 16:16 values that the 16-bit side already knows (for example a field of the call record or of the
+  driver's data). The kit has no flat-to-16:16 conversion yet.
+- Tested only with DevHelp `VirtToLin`. A DevHelp that blocks, and any call at interrupt time, is untested.
+
 ## Memory and locks
 
 The core calls the kernel's 32-bit services (KEE) directly; `kit\ow32dk.h` declares them and the link imports them
@@ -95,5 +116,5 @@ not required.
 
 ## Next steps for the kit
 
-DevHelp services callable from the core (a 32-bit to 16-bit transition), then PCI, memory-mapped registers
+More DevHelp services through `CALL16`, then PCI, memory-mapped registers
 and interrupts. Entering 32-bit code from an interrupt is untested and is the largest open question.
