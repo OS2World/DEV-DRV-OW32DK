@@ -13,7 +13,7 @@
 
 #pragma pack(1)
 struct stats { ULONG writes, bytesWritten, checksum, ioctls; };
-struct info  { ULONG signature, pointerSize; struct stats s; };
+struct info  { ULONG signature, pointerSize; struct stats s; ULONG coreCalls, coreSeed, coreFill; };
 #pragma pack()
 
 static int bad = 0;
@@ -28,6 +28,16 @@ static struct info getinfo(void)
     printf("IOCtl GETINFO: rc=%lu signature=0x%08lX pointer size=%lu writes=%lu bytes=%lu sum=%lu ioctls=%lu\n",
            rc, i.signature, i.pointerSize, i.s.writes, i.s.bytesWritten, i.s.checksum, i.s.ioctls);
     if (rc || i.signature != 0x3233574FUL || i.pointerSize != 4) { printf("  <<< BAD\n"); bad++; }
+    {
+        /* the core's own globals: the initialized one counts the GETINFO calls, the zeroed one counts all calls */
+        static ULONG gets = 0, lastCalls = 0, firstSeed = 0;
+        if (!gets) firstSeed = i.coreSeed;
+        printf("  core globals: calls=%lu seed=0x%08lX big array kept=%lu\n", i.coreCalls, i.coreSeed, i.coreFill);
+        if ((i.coreSeed & 0xFFFF0000UL) != 0x5EED0000UL || i.coreSeed != firstSeed + gets || i.coreCalls <= lastCalls
+            || i.coreFill != 1) { printf("  <<< BAD globals\n"); bad++; }
+        lastCalls = i.coreCalls;
+        gets++;
+    }
     return i;
 }
 
@@ -92,6 +102,7 @@ int main(void)
     }
     printf("2000 rounds of read + IOCtl: %s\n", round == 2000 ? "done" : "stopped");
 
+    a = getinfo();      /* the globals after more than 4000 further calls */
     DosClose(h);
     printf(bad ? "RESULT: %d BAD\n" : "RESULT: all good (%d bad)\n", bad);
     return bad ? 1 : 0;

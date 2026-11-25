@@ -8,6 +8,13 @@
 
 #define ERR_FAILED   1
 
+/* Writable globals of the core: one zeroed, one initialized, one large.  They test that the 32-bit data of the
+   core is in memory after initialization and keeps its values between calls. */
+static unsigned long coreCalls;
+static unsigned long coreSeed = OW32_SEED;
+#define BIG_WORDS  20000                /* 80000 bytes: more than the 64 KB of a 16-bit data segment */
+static unsigned long coreBig[BIG_WORDS];
+
 static unsigned long DoRead(struct ow32_call *c)
 {
     static const char hello[] = "Hello from the OW32DK 32-bit core.\r\n";
@@ -43,6 +50,19 @@ static unsigned long DoGetInfo(struct ow32_call *c)
     info.signature = OW32_SIGNATURE;
     info.pointerSize = sizeof(void *);
     info.stats = *st;
+    info.coreCalls = coreCalls;
+    info.coreSeed = coreSeed++;
+    {
+        unsigned long i;
+        info.coreFill = 1;
+        if (coreBig[BIG_WORDS - 1] == 0) {          /* first time: write the pattern */
+            for (i = 0; i < BIG_WORDS; i++)
+                coreBig[i] = i * 2654435761UL + 1;
+        } else {
+            for (i = 0; i < BIG_WORDS; i++)
+                if (coreBig[i] != i * 2654435761UL + 1) { info.coreFill = 0; break; }
+        }
+    }
     return KernCopyOut(OW32_FLAT(c->a[0]), &info, sizeof info) ? ERR_FAILED : 0;
 }
 
@@ -60,6 +80,7 @@ static unsigned long DoUpper(struct ow32_call *c)
 
 unsigned long core_dispatch(unsigned long op, struct ow32_call *pcall)
 {
+    coreCalls++;
     switch (op) {
     case OP_READ:    return DoRead(pcall);
     case OP_WRITE:   return DoWrite(pcall);

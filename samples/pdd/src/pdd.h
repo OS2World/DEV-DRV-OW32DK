@@ -31,7 +31,12 @@ struct ow32_info {
     unsigned long signature;        /* OW32_SIGNATURE                              */
     unsigned long pointerSize;      /* 4: the answer comes from 32-bit code        */
     struct ow32_stats stats;
+    /* writable global variables of the 32-bit core */
+    unsigned long coreCalls;        /* a zeroed global: calls of core_dispatch since the driver loaded  */
+    unsigned long coreSeed;         /* an initialized global: OW32_SEED + the number of GETINFO calls    */
+    unsigned long coreFill;         /* 1 if a large zeroed global array kept the pattern written to it   */
 };
+#define OW32_SEED        0x5EED0000UL
 #define OW32_SIGNATURE   0x3233574FUL       /* "OW32" */
 
 #endif

@@ -17,7 +17,7 @@ BIN = bin\pdd
 DRV = $(BIN)\ow32pdd.sys
 
 CFLAGS = -i=$(SRC) -i=$(KIT) -bt=os2 -ms -2 -s -zu -zl -zp1 -zq -wx
-CFLAGS32 = -i=$(SRC) -i=$(KIT) -bt=os2 -3 -mf -ecc -s -zl -zc -zq -nt=_TEXT32 -nc=CODE -wx
+CFLAGS32 = -i=$(SRC) -i=$(KIT) -bt=os2 -3 -mf -ecc -s -zl -zc -zq -nt=_TEXT32 -nc=CODE -nd=C32 -wx
 AFLAGS = -zq
 
 # hdr.obj must be first (device header at offset 0); tail.obj ends the resident 16-bit part.

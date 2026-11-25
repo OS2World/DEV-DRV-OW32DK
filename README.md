@@ -69,9 +69,6 @@ them: a bad driver can stop the boot (reset, Alt+F1, copy the backup over `C:\CO
 
 ## What the kit does not do yet
 
-- **Writable global variables in the 32-bit core.** Data segments of the 32-bit compiler would not stay in memory
-  after initialization. Constants work (`wcc386 -zc` puts them in the code segment); keep state in the 16-bit data
-  segment and pass its address, as the sample does.
 - **Kernel driver services (DevHlp) from 32-bit code**, memory allocation and locks. The sample's only DevHelp call,
   `PhysToVirt`, is made in 16-bit code.
 - **Interrupts, PCI and memory-mapped hardware.** Not tried.

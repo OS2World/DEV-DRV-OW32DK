@@ -7,7 +7,7 @@ does the work.
 |---|---|
 | read | returns the text `Hello from the OW32DK 32-bit core.` (cut to the size asked for) |
 | write | counts the bytes and adds them up (checksum) |
-| generic IOCtl, category `0xA6`, function 1 | returns a signature, the pointer size (4) and the counters |
+| generic IOCtl, category `0xA6`, function 1 | returns a signature, the pointer size (4), the counters and values from the core's own 32-bit globals (a call counter, an initialized value and the check of an 80 KB array) |
 | generic IOCtl, category `0xA6`, function 2 | returns the parameter text in upper case (up to 128 bytes) |
 
 Build from the project root (`compile_wat.cmd`); the driver is `bin\pdd\ow32pdd.sys`.

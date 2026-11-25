@@ -11,6 +11,7 @@ linked as one LX physical device driver (`wlink format os2 lx phys`, `option mix
 | 1: 16-bit data (`DGROUP`) | the device header at offset 0, the 16-bit data, the call record, state shared with the core |
 | 2: 16-bit code (`_TEXT`) | the strategy entry, the request handling, DevHelp calls, `CALL32` |
 | 3: 32-bit code (`_TEXT32`) | the core (C, with its constants) and the 32-bit half of the thunk |
+| 4: 32-bit data (`C32_GROUP`) | the writable globals of the core, if it has any |
 
 The 32-bit code object stays in memory after initialization (shown on the VM: the first request after boot runs it).
 
@@ -42,9 +43,11 @@ Each of these cost a trap or a hang, or was found before one.
 3. **DS must be flat before `KernThunkStackTo32`.** The kernel's thunk code addresses memory through DS.
 4. **Turn far pointers into 16:16 values with a FAR cast.** `*(unsigned long __far *)&(request->data)`. A near cast
    silently drops the segment and reads through DS; the first test run trapped on exactly this. Use `OW32_FP`.
-5. **Build the core with `wcc386 -zc`.** The 32-bit compiler's data segments are placed after the 16-bit data group,
-   past the end-of-resident marker, so the kernel would discard them. With `-zc` constants live in the code segment.
-   The core must not have writable global or static variables.
+5. **Build the core with `wcc386 -zc -nd=C32`.** `-zc` puts the constants into the code segment. `-nd=C32` gives the
+   core's writable data (initialized and zeroed globals) a group of its own, so the linker makes it a separate 32-bit
+   data object: it stays in memory after initialization, keeps its initial values and is not limited to 64 KB (tested
+   with 80 KB). Without `-nd` the 32-bit data lands in the 16-bit data object behind the end-of-resident marker, and
+   the kernel would discard it. Check the map: the core's data must be in `C32_GROUP`, in an object of its own.
 6. **Keep the call record in the data segment,** not on the stack (the 16-bit code is built with `-zu`, SS != DS).
 7. **The stack of the core is small** (the thunk stack): no large local arrays, no deep recursion.
 8. **Link order:** the object with the device header first, so the header is at offset 0 of the first object; the
@@ -77,5 +80,5 @@ not required.
 
 ## Next steps for the kit
 
-32-bit writable data, DevHelp services callable from the core, memory and locks, then PCI, memory-mapped registers
+DevHelp services callable from the core, memory and locks, then PCI, memory-mapped registers
 and interrupts. Entering 32-bit code from an interrupt is untested and is the largest open question.

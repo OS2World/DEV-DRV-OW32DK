@@ -1,3 +1,9 @@
+# Unreleased (step 2)
+
+- Writable globals in the 32-bit core work: build it with `wcc386 -zc -nd=C32`, which puts its data in a separate
+  32-bit data object that stays resident. The device driver sample has a zeroed counter, an initialized one and an
+  80 KB array that the test checks (initial value kept, counts across calls, pattern kept over 4000 calls).
+
 # Release 0.11 (2026-11-25)
 
 The file system sample joins the kit. Tested in the same VM, with both samples loaded at once.
