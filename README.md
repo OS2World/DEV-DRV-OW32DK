@@ -8,9 +8,9 @@ A driver built with it is one mixed module: a thin 16-bit part, because the kern
 
 | Field | Details |
 |---|---|
-| Version | 0.18 (calls into and out of the 32-bit core, also from device and timer interrupts; writable globals, kernel memory and locks; reading PCI and device registers; six samples: character device, file system, RAM disk, serial port, driver-to-driver calls, USB client) |
+| Version | 0.19 (calls into and out of the 32-bit core, also from device and timer interrupts; writable globals, kernel memory and locks; reading PCI and device registers; six samples: character device, file system, RAM disk, serial port, driver-to-driver calls, USB client). **Rebuild drivers made with 0.18 or older:** see the changes. |
 | Status | Early. The samples work and pass their tests. See "What the kit does not do yet". |
-| Tested on | ArcaOS 5.1.2 virtual machine (VirtualBox), kernel 14.204 SMP running on one virtual CPU, 2026-11-25 and 2026-11-26. No real computer; the USB sample used a real USB dongle passed through to the VM. |
+| Tested on | ArcaOS 5.1.2 virtual machine (VirtualBox), kernel 14.204 SMP running on one virtual CPU: all samples. A real computer with four logical processors: the character device sample only. 2026-11-25 and 2026-11-26. |
 | License | BSD 3-clause, see [LICENSE](LICENSE). It can be used in GPL and in other drivers. |
 | Authors | OS2World (2026) |
 | Original source | New work; parts of the samples start from our own BSD samples `NDISWDG` and `DEV-SAMPLE-DRV-FILESYS-WatcomIFS`. See [doc/PROVENANCE.md](doc/PROVENANCE.md). |
@@ -98,6 +98,7 @@ them: a bad driver can stop the boot (reset, Alt+F1, copy the backup over `C:\CO
 
 ## Changelog
 
+- 0.19 (2026-11-26): fixed: a request could see another request's arguments after a wait; first tests with several processors on a real computer.
 - 0.18 (2026-11-26): driver-to-driver (IDC) sample and USB client sample.
 - 0.17 (2026-11-25): serial port sample with a real hardware interrupt; byte port I/O in the kit.
 - 0.16 (2026-11-25): RAM disk sample (block device driver); `PhysToVirt` moved into the kit.

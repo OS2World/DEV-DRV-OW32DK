@@ -1,4 +1,10 @@
-# Unreleased
+# Release 0.19 (2026-11-26)
+
+**Rebuild drivers made with OW32DK 0.18 or older:** they have the bug described below.
+
+Tested on the VM (one virtual processor) with all seven sample drivers loaded (the USB sample without its dongle: no
+USB transfer was repeated), and on a computer with four logical processors with the character device sample only
+(driver, probe and PCI tests).
 
 - **Fixed (kit):** all requests of a driver shared one call record, and the core worked on it directly. While a
   request waits inside a driver another one can enter and fill the record again, so a core could go on with another
