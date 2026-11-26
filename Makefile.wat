@@ -5,6 +5,7 @@
 # samples\ramdisk: OW32RAM.SYS, a RAM disk block device driver with a 32-bit core.
 # samples\idc: OW32IDCP.SYS and OW32IDCC.SYS, driver-to-driver calls (AttachDD).
 # samples\serial: OW32SER.SYS, a serial port test driver using hardware interrupts, with a 32-bit core.
+# samples\usb: OW32USB.SYS, a USB client driver (a class driver of the USB system), with a 32-bit core.
 # One mixed 16/32-bit LX physical device driver: the 16-bit part (wcc, wasm), the 32-bit core (wcc386) and the
 # thunk between them (wasm).
 
@@ -66,7 +67,16 @@ DPOBJS = $(DBIN)\prov.obj $(DBIN)\prov16.obj $(DBIN)\thunk.obj $(DBIN)\pcore32.o
 DCOBJS = $(DBIN)\clhdr.obj $(DBIN)\cli16.obj $(DBIN)\clidc.obj $(DBIN)\thunk.obj $(DBIN)\down.obj $(DBIN)\ccore32.obj $(DBIN)\tail.obj
 DHDRS = $(DSRC)\idc.h $(DSRC)\drvinit.h $(DSRC)\client\client.h $(KIT)\ow32dk.h
 
-all: $(DRV) $(IFS) $(RDRV) $(SDRV) $(DPRV) $(DCLI) .SYMBOLIC
+# ---- samples\usb ---------------------------------------------------------------
+USRC = samples\usb\src
+UBIN = bin\usb
+UDRV = $(UBIN)\ow32usb.sys
+UCFLAGS = -i=$(USRC) -i=$(KIT) -bt=os2 -ms -3 -s -zu -zl -zp1 -zq -wx
+UCFLAGS32 = -i=$(USRC) -i=$(KIT) -bt=os2 -3 -mf -ecc -s -zl -zc -zq -nt=_TEXT32 -nc=CODE -nd=C32 -wx
+UOBJS = $(UBIN)\hdr.obj $(UBIN)\usb16.obj $(UBIN)\thunk.obj $(UBIN)\core32.obj $(UBIN)\tail.obj
+UHDRS = $(USRC)\usb.h $(USRC)\drvinit.h $(KIT)\ow32dk.h
+
+all: $(DRV) $(IFS) $(RDRV) $(SDRV) $(DPRV) $(DCLI) $(UDRV) .SYMBOLIC
 
 $(DRV): $(OBJS)
 	$(LINK) @<<
@@ -448,6 +458,60 @@ $(DBIN)\ccore32.obj: $(DSRC)\client\ccore32.c $(DHDRS)
 	@if not exist $(DBIN) mkdir $(DBIN)
 	$(CC32) $(DCFLAGS32) -fo=$@ $(DSRC)\client\ccore32.c
 
+$(UDRV): $(UOBJS)
+	$(LINK) @<<
+format os2 lx phys
+name $(UDRV)
+option mixed1632
+option nodefaultlibs
+option stack=0
+option quiet
+option map=$(UBIN)\ow32usb.map
+option description '@#OS2World:0.18#@OW32DK USB client sample with a 32-bit core'
+segment type CODE PRELOAD EXECUTEREAD SHARED
+segment type DATA PRELOAD SHARED
+import DOSWRITE DOSCALLS.138
+import DOSREAD DOSCALLS.137
+import DOSBEEP DOSCALLS.50
+import Dos32FlatCS DOSCALLS.369
+import Dos32FlatDS DOSCALLS.370
+import _KernCopyOut KEE.51
+import _KernSelToFlat KEE.66
+import KernSelToFlat KEE.66
+import KernThunkStackTo16 KEE.40
+import KernThunkStackTo32 KEE.41
+file $(UBIN)\hdr.obj
+file $(UBIN)\usb16.obj
+file $(UBIN)\thunk.obj
+file $(UBIN)\core32.obj
+file $(UBIN)\tail.obj
+<<
+
+$(UBIN)\hdr.obj: $(USRC)\hdr.asm
+	@if not exist bin mkdir bin
+	@if not exist $(UBIN) mkdir $(UBIN)
+	$(ASM) $(AFLAGS) -fo=$@ $(USRC)\hdr.asm
+
+$(UBIN)\tail.obj: $(USRC)\tail.asm
+	@if not exist bin mkdir bin
+	@if not exist $(UBIN) mkdir $(UBIN)
+	$(ASM) $(AFLAGS) -fo=$@ $(USRC)\tail.asm
+
+$(UBIN)\thunk.obj: $(KIT)\thunk.asm
+	@if not exist bin mkdir bin
+	@if not exist $(UBIN) mkdir $(UBIN)
+	$(ASM) $(AFLAGS) -fo=$@ $(KIT)\thunk.asm
+
+$(UBIN)\usb16.obj: $(USRC)\usb16.c $(UHDRS)
+	@if not exist bin mkdir bin
+	@if not exist $(UBIN) mkdir $(UBIN)
+	$(CC) $(UCFLAGS) -fo=$@ $(USRC)\usb16.c
+
+$(UBIN)\core32.obj: $(USRC)\core32.c $(UHDRS)
+	@if not exist bin mkdir bin
+	@if not exist $(UBIN) mkdir $(UBIN)
+	$(CC32) $(UCFLAGS32) -fo=$@ $(USRC)\core32.c
+
 clean: .SYMBOLIC
 	@if exist bin\pdd\*.* del /q bin\pdd\*.* > nul
 	@if exist bin\pdd rmdir bin\pdd
@@ -459,4 +523,6 @@ clean: .SYMBOLIC
 	@if exist bin\serial rmdir bin\serial
 	@if exist bin\idc\*.* del /q bin\idc\*.* > nul
 	@if exist bin\idc rmdir bin\idc
+	@if exist bin\usb\*.* del /q bin\usb\*.* > nul
+	@if exist bin\usb rmdir bin\usb
 	@if exist bin rmdir bin

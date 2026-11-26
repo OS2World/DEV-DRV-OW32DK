@@ -30,6 +30,7 @@ A driver built with it is one mixed module: a thin 16-bit part, because the kern
 | [`samples\ramdisk\`](samples/ramdisk/README.md) | `OW32RAM.SYS`, a RAM disk: a block device driver with an 8 MB FAT disk held by the 32-bit core |
 | [`samples\serial\`](samples/serial/README.md) | `OW32SER.SYS`, a test driver for the COM1 UART with a real hardware interrupt handled by the 32-bit core |
 | [`samples\idc\`](samples/idc/README.md) | `OW32IDCP.SYS` and `OW32IDCC.SYS`: driver-to-driver calls (`AttachDD`), also between the two 32-bit cores |
+| [`samples\usb\`](samples/usb/README.md) | `OW32USB.SYS`, a USB client driver: registers with the USB system, follows one device and reads its descriptor; the 32-bit core decodes it |
 | [`samples\ifs\`](samples/ifs/README.md) | `SAMPLE32.IFS`, a file system with a 32-bit core that serves a 6000 MB file: 64-bit seeks, reads and writes over 4 GB, directory and information calls |
 | `doc\` | architecture and rules, provenance, changes |
 
@@ -85,6 +86,8 @@ them: a bad driver can stop the boot (reset, Alt+F1, copy the backup over `C:\CO
 - **Interrupts on several processors.** The interrupt stack is single.
 - **Several callers at once.** The samples keep one call record and do no locking. They were tested from one program
   at a time on one virtual CPU.
+- **USB beyond the basics.** The USB sample does one standard control transfer; configuring a device and bulk,
+  interrupt and isochronous transfers are not tried.
 - **Initialization in 32-bit code.** The `INIT` request runs in ring 3; the core cannot be entered from it.
 
 ## Links

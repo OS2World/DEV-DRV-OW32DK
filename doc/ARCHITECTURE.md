@@ -158,6 +158,17 @@ back to exactly the same SS:ESP, returns to 16-bit code and restores the flags.
 - A 32-bit core can reach another driver's core through `ow32_call16` and an IDC call; the second `CALL32` runs nested
   inside the first. That worked on the VM.
 
+## USB client drivers
+
+`samples\usb` is a class driver of the OS/2 USB system. It is inter-device-driver communication in both directions:
+the driver calls `USBD$`, and `USBD$` calls the driver's IDC entry. The calling convention and the structure packing
+are in the sample's README. Points for the 32-bit core:
+
+- The callbacks run in the USB system's context. The sample does not enter the core from them: it stores the data in
+  the 16-bit data segment, and the core reads it later, in an IOCtl. Entering the core from a callback is untried.
+- Registration needs ring 0, so it is done at "initialization complete" (strategy command 1Fh, requested with bit 4
+  of the capability bits in a level 3 header), not in `INIT`.
+
 ## Memory and locks
 
 The core calls the kernel's 32-bit services (KEE) directly; `kit\ow32dk.h` declares them and the link imports them

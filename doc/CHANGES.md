@@ -1,5 +1,9 @@
 # Unreleased
 
+- New sample `samples\usb`: `OW32USB.SYS`, a USB client driver (a class driver of the OS/2 USB system) with
+  `usbtest.exe`. On the VM, with a real USB dongle passed through: registration at "initialization complete" and by
+  IOCtl, the device accepted by its ids, connected, disconnected and connected again while running, and its device
+  descriptor read 200 times correctly after each connection. Only standard read requests are sent to the device.
 - New sample `samples\idc`: driver-to-driver calls with DevHelp `AttachDD` (2Ah). A provider with an IDC entry and a
   client that calls it from 16-bit code and, nested, from its own 32-bit core. On the VM: `AttachDD` of a missing
   driver refused, correct results on both paths, 3000 mixed rounds (more than 9000 calls into the provider).
