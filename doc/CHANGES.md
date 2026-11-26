@@ -1,4 +1,6 @@
-# Unreleased
+# Release 0.14 (2026-11-25)
+
+Tested in the same VM (one virtual CPU), with both samples loaded at once. Not tested on real hardware.
 
 - `kit\intr.asm`: `CALL32I(op)` enters the 32-bit core at INTERRUPT time on a private flat stack of the core
   (`OW32_INTERRUPT_STACK`), with interrupts disabled, and returns to exactly the interrupted SS:ESP. It does not use
