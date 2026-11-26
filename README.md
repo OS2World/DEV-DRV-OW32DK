@@ -8,7 +8,7 @@ A driver built with it is one mixed module: a thin 16-bit part, because the kern
 
 | Field | Details |
 |---|---|
-| Version | 0.12 (the thunk, two samples, writable 32-bit globals, kernel memory and locks) |
+| Version | 0.13 (calls into and out of the 32-bit core, writable globals, kernel memory and locks, two samples) |
 | Status | Early. Both samples work and pass their tests. See "What the kit does not do yet". |
 | Tested on | ArcaOS 5.1.2 virtual machine (VirtualBox), kernel 14.204 SMP running on one virtual CPU, 2026-11-25. No real hardware. |
 | License | BSD 3-clause, see [LICENSE](LICENSE). It can be used in GPL and in other drivers. |
@@ -84,6 +84,7 @@ them: a bad driver can stop the boot (reset, Alt+F1, copy the backup over `C:\CO
 
 ## Changelog
 
+- 0.13 (2026-11-25): `kit\down.asm`, calls from the 32-bit core down into 16-bit code (DevHelp).
 - 0.12 (2026-11-25): writable globals in the 32-bit core; kernel memory, spinlocks and mutexes from the core.
 - 0.11 (2026-11-25): the file system sample moved into the kit (`samples\ifs`) and uses the shared thunk and header.
 - 0.10 (2026-11-25): first release: the thunk, the header and the character device sample.
