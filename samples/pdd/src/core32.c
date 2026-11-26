@@ -143,13 +143,20 @@ static unsigned long ticks32, onOwnStack, irqsOn, tickSum;
 unsigned long GetFlags(void);
 #pragma aux GetFlags = "pushfd" "pop eax" value [eax] modify [eax];
 
-/* called from the timer handler through CALL32I: interrupts off, private stack */
+static struct ow32_intrstats intr;
+static volatile long intrInside, intrHolders;
+
+static void IntrProbe(unsigned long op);
+
+/* called from the timer handler through CALL32I (and by the SMP test at task time): interrupts off, private stack */
 unsigned long core_interrupt(unsigned long op)
 {
     volatile unsigned long here = op;
     unsigned long sp = (unsigned long)&here, base = (unsigned long)ow32_istack;
 
-    if (op != OP_TICK) return ERR_FAILED;
+    if (op != OP_TICK && op != OP_TASKTICK) return ERR_FAILED;
+    IntrProbe(op);
+    if (op == OP_TASKTICK) return 0;
     ticks32++;
     if (sp >= base && sp < base + OW32_ISTACK_BYTES)
         onOwnStack++;
@@ -376,6 +383,8 @@ static unsigned long DoSmpReset(void)
 {
     unsigned long i;
     for (i = 0; i < sizeof smp / 4; i++) ((unsigned long *)&smp)[i] = 0;
+    for (i = 0; i < sizeof intr / 4; i++) ((unsigned long *)&intr)[i] = 0;
+    ow32_istack_waits = 0;
     return 0;
 }
 
@@ -384,6 +393,37 @@ static unsigned long DoSmpStats(struct ow32_call *c)
     if (c->a[1] < sizeof smp) return ERR_FAILED;
     smp.ready = ready;
     return KernCopyOut(OW32_FLAT(c->a[0]), &smp, sizeof smp) ? ERR_FAILED : 0;
+}
+
+/* What can go wrong with one interrupt stack and several processors: two of them inside at once, an update lost, a
+   value on the stack changed.  The stack lock of kit\intr.asm has to prevent all three. */
+static void IntrProbe(unsigned long op)
+{
+    volatile unsigned long mark[16];
+    unsigned long n, i, cpu = 1UL << (ApicId() & 31);
+
+    n = (unsigned long)AtomicAdd(&intrInside, 1) + 1;
+    AtomicMax(&intr.maxInside, n);
+    for (i = 0; i < 16; i++) mark[i] = (op << 24) ^ (cpu << 8) ^ i;
+    if (op == OP_TICK) {
+        AtomicAdd((volatile long *)&intr.tickCalls, 1);
+        AtomicOr(&intr.tickCpuMask, cpu);
+    } else {
+        AtomicAdd((volatile long *)&intr.taskCalls, 1);
+        AtomicOr(&intr.taskCpuMask, cpu);
+    }
+    SlowIncrement(&intr.counter, &intrHolders, &intr.broken);
+    Busy(200);
+    for (i = 0; i < 16; i++)
+        if (mark[i] != ((op << 24) ^ (cpu << 8) ^ i)) { AtomicAdd((volatile long *)&intr.badStack, 1); break; }
+    AtomicAdd(&intrInside, -1);
+}
+
+static unsigned long DoIntrStats(struct ow32_call *c)
+{
+    if (c->a[1] < sizeof intr) return ERR_FAILED;
+    intr.waits = ow32_istack_waits;
+    return KernCopyOut(OW32_FLAT(c->a[0]), &intr, sizeof intr) ? ERR_FAILED : 0;
 }
 
 unsigned long core_dispatch(unsigned long op, struct ow32_call *pcall)
@@ -413,6 +453,7 @@ unsigned long core_dispatch(unsigned long op, struct ow32_call *pcall)
     case OP_SMP_RESET: return DoSmpReset();
     case OP_SMP_STATS: return DoSmpStats(pcall);
     case OP_SMP_ARGS:  return DoSmpArgs(pcall);
+    case OP_SMP_ISTATS: return DoIntrStats(pcall);
     case OP_SMP_MUTEXWAIT: return DoSmpMutexWait();
     }
     return ERR_FAILED;

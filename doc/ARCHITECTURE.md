@@ -119,18 +119,29 @@ core, once:      OW32_INTERRUPT_STACK;
 ```
 
 At interrupt time the processor is not on a program's kernel stack, so `CALL32I` does **not** use
-`KernThunkStackTo32`. It disables interrupts, enters the flat code segment, remembers SS:ESP, switches to the core's
+`KernThunkStackTo32`. It disables interrupts, enters the flat code segment, takes the stack lock, remembers SS:ESP,
+switches to the core's
 private flat stack (`mov ss` then `mov esp`, which the processor keeps together), calls `core_interrupt`, switches
 back to exactly the same SS:ESP, returns to 16-bit code and restores the flags.
 
 - `core_interrupt` runs with interrupts off on a 4 KB stack: keep it short, never block, no `KernVMAlloc`, no mutex,
   no `CALL32` or `ow32_call16`.
 - The handler itself saves and restores all registers (`pushad`, DS, ES, FS, GS) and loads its data segment.
-- One private stack: safe for a handler that runs on one processor at a time. **Not safe** for an interrupt that can
-  run on several processors at once.
+- **One private stack, guarded by a lock.** Disabling interrupts keeps calls on the same processor away; the lock
+  keeps other processors away (a processor that finds it taken spins). So `core_interrupt` runs on one processor at a
+  time. `ow32_istack_waits` counts the calls that had to spin. Do not use `CALL32I` while holding a spinlock that
+  `core_interrupt` also takes.
 - Arm handlers from a running request, not at boot, while developing: a trap then needs only a reset.
-- Tested with a DevHelp timer handler (`SetTimer`, function 1Dh) only. A hardware interrupt (`SetIRQ`, with `EOI` and
-  shared lines) is untested.
+- Tested with a DevHelp timer handler (`SetTimer`, function 1Dh), also on a computer with four logical processors,
+  and with a hardware interrupt on the VM (see "Hardware interrupts"). Shared lines are untested.
+
+**What several processors showed** (`smptest.exe`, stage 7, computer with four logical processors): 8 threads used
+`CALL32I` at task time, on all four processors, about 365,000 times in 10 seconds, one call after another, while the
+timer handler used it too. All 317 timer calls ran on one processor (APIC id 0), and **no call ever found the stack
+taken**. With the task-time calls filling nearly all of the time, many meetings would be expected if the timer could
+run while another processor was inside the driver; so it looks as if the system kept them apart. That is an
+observation about this driver and this computer, not a guarantee, and a hardware interrupt was not tried there. It
+also means that **the spinning path of the lock has never run.**
 
 ## Block device drivers
 

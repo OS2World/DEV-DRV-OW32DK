@@ -337,6 +337,13 @@ static WORD doIoctl(RPIOCTL __far *io)
     case OW32_SMP_MWAIT:
         result = CALL32(OP_SMP_MUTEXWAIT, (struct ow32_call __far *)&cb);
         return result == 0 ? ST_DONE : (ST_DONE | ST_ERROR | ERR_GENERAL);
+    case OW32_SMP_ICALL:                /* competes with the timer handler on other processors */
+        return CALL32I(OP_TASKTICK) == 0 ? ST_DONE : (ST_DONE | ST_ERROR | ERR_GENERAL);
+    case OW32_SMP_ISTATS:
+        cb.a[0] = OW32_FP(io->data);
+        cb.a[1] = io->dataLen;
+        result = CALL32(OP_SMP_ISTATS, (struct ow32_call __far *)&cb);
+        break;
     case OW32_SMP_STATS:
         cb.a[0] = OW32_FP(io->data);
         cb.a[1] = io->dataLen;

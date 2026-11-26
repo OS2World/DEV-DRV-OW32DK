@@ -6,7 +6,9 @@
    4: while a request waits in 16-bit code, does another one come in?
    5: the arguments of a call stay unchanged while the 32-bit core waits and other calls fill the driver's shared
       record: CALL32 gives every call its own copy (without that copy, most of these checks failed);
-   6: a counter updated under a mutex that is held across a wait.
+   6: a counter updated under a mutex that is held across a wait;
+   7: the interrupt-time entry (CALL32I, one stack) from several processors: the threads use it at task time while the
+      timer handler uses it too.  The count of calls that had to wait for the stack shows whether they ever met.
    usage: smptest [seconds per phase, default 5] */
 #define INCL_DOS
 #define INCL_DOSERRORS
@@ -29,6 +31,10 @@
 #define F_ARGS       0x10
 #define F_MWAIT      0x11
 #define F_BSTATS     0x12
+#define F_ICALL      0x13
+#define F_ISTATS     0x14
+#define F_TIMER_32   0x04
+#define F_TIMER_STOP 0x05
 #define QSV_CPUS     26
 #define MAX_THREADS  32
 
@@ -39,6 +45,9 @@ struct smpstats {
     ULONG argCalls, argChanged;
     ULONG argInside, argMaxInside;
     ULONG waitCalls, waitCount, waitBroken, waitInside, waitMaxInside, waitBadReturn;
+};
+struct intrstats {
+    ULONG tickCalls, taskCalls, maxInside, tickCpuMask, taskCpuMask, counter, broken, badStack, waits;
 };
 struct blockstats { ULONG calls, inside, maxInside, entered, timedOut, otherReturn; };
 
@@ -165,6 +174,31 @@ int main(int argc, char **argv)
            s.waitCalls, s.waitCount, s.waitBroken, s.waitMaxInside);
     CHECK(lastTotal > 0 && s.waitCalls == lastTotal && s.waitCount == s.waitCalls && s.waitBroken == 0
           && s.waitBadReturn == 0, "mutex held across a wait did not protect");
+
+    {
+        struct intrstats t;
+
+        rc = ctl(F_TIMER_32, NULL, 0);
+        CHECK(rc == 0, "arming the timer rc=%lu", rc);
+        phase("7: interrupt-time entry from threads and the timer", F_ICALL, threads, seconds, &s);
+        rc = ctl(F_TIMER_STOP, NULL, 0);
+        CHECK(rc == 0, "disarming the timer rc=%lu", rc);
+        DosSleep(200);
+        memset(&t, 0, sizeof t);
+        rc = ctl(F_ISTATS, &t, sizeof t);
+        CHECK(rc == 0, "interrupt statistics rc=%lu", rc);
+        printf("  timer calls %lu on processors %08lX, task calls %lu on processors %08lX\n", t.tickCalls,
+               t.tickCpuMask, t.taskCalls, t.taskCpuMask);
+        printf("  most inside at once %lu, counter %lu, two holders seen %lu, stack values changed %lu\n",
+               t.maxInside, t.counter, t.broken, t.badStack);
+        printf("  calls that waited for another processor to leave the stack: %lu\n", t.waits);
+        CHECK(t.tickCalls > 0, "no timer calls");
+        CHECK(t.taskCalls == lastTotal, "task calls");
+        CHECK(t.maxInside == 1 && t.broken == 0 && t.badStack == 0 && t.counter == t.tickCalls + t.taskCalls,
+              "the interrupt stack was not protected");
+        printf("  => two processors wanted the interrupt stack at the same time: %s\n",
+               t.waits ? "YES" : "not observed");
+    }
 
     DosClose(h);
     printf(bad ? "RESULT: %d BAD\n" : "RESULT: all good (%d bad)\n", bad);

@@ -1,3 +1,11 @@
+# Unreleased
+
+- `kit\intr.asm`: a lock now guards the interrupt stack, so that two processors cannot use it at once. It needs
+  `OW32_INTERRUPT_STACK` from the current `ow32dk.h` (it also defines the lock and a counter of waits).
+- First interrupt-time calls on a real computer (four logical processors): the timer test passed. A new stage in
+  `smptest.exe` lets task-time calls compete with the timer; no call had to wait for the stack, so the waiting path of
+  the lock is untested.
+
 # Release 0.19 (2026-11-26)
 
 **Rebuild drivers made with OW32DK 0.18 or older:** they have the bug described below.

@@ -34,11 +34,14 @@ extern unsigned long KernCopyOut(void *pvUser, const void *pvKernel, unsigned lo
 extern unsigned long KernSelToFlat(unsigned long addr16);
 #define OW32_FLAT(x)  ((void *)KernSelToFlat(x))
 
-/* Interrupt time (kit\intr.asm).  The driver that uses CALL32I defines the stack once, with OW32_INTERRUPT_STACK in
+/* Interrupt time (kit\intr.asm).  core_interrupt runs on one processor at a time (a lock guards the stack); do not
+   use CALL32I while holding a spinlock that core_interrupt also takes: two processors could wait for each other.  The driver that uses CALL32I defines the stack once, with OW32_INTERRUPT_STACK in
    the core, and provides core_interrupt.  core_interrupt runs with interrupts disabled on that stack: it must be short,
    must not block, and must not call KernVMAlloc or a mutex; it may not use CALL32 or ow32_call16. */
 #define OW32_ISTACK_BYTES 4096              /* keep equal to intr.asm */
-#define OW32_INTERRUPT_STACK  unsigned char ow32_istack[OW32_ISTACK_BYTES]
+#define OW32_INTERRUPT_STACK  unsigned char ow32_istack[OW32_ISTACK_BYTES]; \
+    volatile unsigned long ow32_istack_lock; volatile unsigned long ow32_istack_waits
+extern volatile unsigned long ow32_istack_waits;        /* calls that found the stack taken by another processor */
 unsigned long core_interrupt(unsigned long op);
 
 /* From the core down into 16-bit code (kit\down.asm; the driver provides ow32_down).  Only while inside CALL32. */

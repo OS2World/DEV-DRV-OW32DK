@@ -20,6 +20,7 @@
 
 /* interrupt-time operation (core_interrupt), used by timer.asm */
 #define OP_TICK        20
+#define OP_TASKTICK    21     /* the same entry (CALL32I), called at task time to compete with the timer */
 /* operation of core_dispatch for the timer statistics */
 #define OP_TIMERSTATS  5      /* a0 = user data 16:16, a1 = length, a2 = struct ow32_timer16 16:16 */
 
@@ -74,6 +75,7 @@ struct ow32_mmioinfo {
 #define OP_SMP_STATS   12     /* a0 = user data 16:16, a1 = length                                  */
 #define OP_SMP_ARGS    13     /* a0 = a number: read it, wait, read it again (never used as address) */
 #define OP_SMP_MUTEXWAIT 14   /* update a counter under a mutex, WAITING while holding it            */
+#define OP_SMP_ISTATS  16     /* a0 = user data 16:16, a1 = length: struct ow32_intrstats          */
 #define OP_SETUP       15     /* nothing but the one-time setup that every operation starts if needed */
 
 struct ow32_smpstats {
@@ -89,6 +91,16 @@ struct ow32_smpstats {
     unsigned long waitCalls, waitCount, waitBroken;     /* the mutex held across a wait          */
     unsigned long waitInside, waitMaxInside;            /* requests in that path at once         */
     unsigned long waitBadReturn;                        /* waits that did not end by time-out    */
+};
+
+/* what core_interrupt saw, from the timer handler and from the task-time calls */
+struct ow32_intrstats {
+    unsigned long tickCalls, taskCalls;
+    unsigned long maxInside;            /* must be 1: the stack lock lets one processor in            */
+    unsigned long tickCpuMask, taskCpuMask;
+    unsigned long counter, broken;      /* an unlocked read-wait-write counter and two holders seen   */
+    unsigned long badStack;             /* values on the interrupt stack that changed                 */
+    unsigned long waits;                /* calls that found the stack taken (ow32_istack_waits)       */
 };
 
 /* counters of the waits in 16-bit code (OW32_SMP_WAIT), kept by the 16-bit part */
@@ -120,6 +132,8 @@ struct ow32_blockstats {
 #define OW32_SMP_ARGS    0x10
 #define OW32_SMP_MWAIT   0x11
 #define OW32_SMP_BSTATS  0x12       /* data: struct ow32_blockstats                             */
+#define OW32_SMP_ICALL   0x13       /* one CALL32I from task time                               */
+#define OW32_SMP_ISTATS  0x14       /* data: struct ow32_intrstats                              */
 
 /* counters kept in the 16-bit data segment and updated by the core */
 struct ow32_stats {

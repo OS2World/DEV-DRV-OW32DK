@@ -56,7 +56,8 @@ timer. It needs about 15 seconds.
 `smptest.exe [seconds]` calls probe requests (IOCtl functions `0Ah` to `12h`, which never use a request's data as an
 address) from several threads, two for each processor: how many requests are inside the core at once and on which
 processors; a counter under a spinlock and under a mutex; whether another request enters while one waits; that each
-call keeps its own arguments across a wait; and a mutex held across a wait. See "Several requests at once" in
+call keeps its own arguments across a wait; a mutex held across a wait; and the interrupt-time entry used by the threads while the
+timer handler uses it too. See "Several requests at once" in
 `doc\ARCHITECTURE.md` for what it showed.
 
 `pcitest.exe [vbox]` prints the PCI scan and the AHCI and xHCI registers, checks them, and repeats map, read and

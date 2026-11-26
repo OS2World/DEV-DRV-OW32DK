@@ -7,8 +7,10 @@
 ;
 ; It does not use KernThunkStackTo32: at interrupt time the processor is not on a program's kernel stack.  Instead it
 ; switches to a private flat stack that the core provides (OW32_INTERRUPT_STACK in ow32dk.h) and switches back to
-; exactly the same SS:ESP.  Interrupts are disabled for the whole call, so one private stack is enough for calls on
-; one processor.  It is NOT safe for handlers that can run on several processors at once.
+; exactly the same SS:ESP.  Interrupts are disabled for the whole call, which keeps other calls on the SAME processor
+; away.  Another processor can still arrive, so a lock guards the stack: it is taken before the switch to the stack
+; and released after the switch back; a processor that finds it taken spins until it is free.  So core_interrupt runs
+; on one processor at a time.  ow32_istack_waits counts the calls that had to wait.
 ;
 ; All registers except EAX, ECX, EDX and the flags are preserved (the caller's handler saves the rest itself).
 ; Link this file only into drivers that provide core_interrupt and the stack.
@@ -19,6 +21,8 @@ extrn Dos32FlatCS : abs
 extrn Dos32FlatDS : abs
 extrn _core_interrupt : near
 extrn _ow32_istack : byte
+extrn _ow32_istack_lock : dword
+extrn _ow32_istack_waits : dword
 
 OW32_ISTACK_BYTES equ 4096              ; keep equal to ow32dk.h
 
@@ -64,6 +68,17 @@ istub:
         mov     ax, Dos32FlatDS
         mov     ds, ax
         mov     es, ax
+
+        lock bts dword ptr [_ow32_istack_lock], 0       ; take the stack (interrupts are off here)
+        jnc     short stack_taken
+        lock inc dword ptr [_ow32_istack_waits]
+stack_busy:
+        db      0f3h, 90h               ; pause
+        test    dword ptr [_ow32_istack_lock], 1
+        jnz     short stack_busy
+        lock bts dword ptr [_ow32_istack_lock], 0
+        jc      short stack_busy
+stack_taken:
         mov     edx, ss                 ; the interrupted stack ...
         mov     ecx, esp
         mov     ax, Dos32FlatDS
@@ -79,6 +94,7 @@ istub:
         pop     edx
         mov     ss, dx                  ; back to exactly the interrupted SS:ESP
         mov     esp, ecx
+        mov     dword ptr [_ow32_istack_lock], 0        ; off the private stack: release it (EAX = result)
 
         db      66h, 0eah               ; jmp far 16:16 back
         dw      offset iret16

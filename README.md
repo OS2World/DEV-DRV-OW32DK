@@ -84,7 +84,8 @@ them: a bad driver can stop the boot (reset, Alt+F1, copy the backup over `C:\CO
 - **Most hardware features.** One non-shared ISA interrupt works (`samples\serial`), PCI configuration space and
   device registers can be read (`kit\ow32pci.h`, `KernVMAlloc` with `OW32_VMA_PHYS`); shared and PCI interrupts,
   writing to PCI devices and DMA are not tried.
-- **Interrupts on several processors.** The interrupt stack is single.
+- **Interrupts on several processors.** A lock guards the single interrupt stack, but no test made two processors
+  want it at once, so the lock's waiting path has not run. No hardware interrupt was tried on several processors.
 - **Samples with several callers at once.** Only the character device sample's probes were tested that way. The
   other samples do little or no locking of their own shared data; see "Several requests at once" in
   [doc/ARCHITECTURE.md](doc/ARCHITECTURE.md).
