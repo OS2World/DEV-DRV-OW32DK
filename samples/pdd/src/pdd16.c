@@ -272,6 +272,14 @@ static WORD doIoctl(RPIOCTL __far *io)
         }
         result = CALL32(OP_TIMERSTATS, (struct ow32_call __far *)&cb);
         return result == 0 ? ST_DONE : (ST_DONE | ST_ERROR | ERR_GENERAL);
+    case OW32_PCISCAN:
+    case OW32_MMIO_A:
+    case OW32_MMIO_X:
+        cb.a[0] = OW32_FP(io->data);
+        cb.a[1] = io->dataLen;
+        cb.a[2] = io->function == OW32_MMIO_A ? OW32_MMIO_AHCI : OW32_MMIO_XHCI;
+        result = CALL32(io->function == OW32_PCISCAN ? OP_PCISCAN : OP_MMIO, (struct ow32_call __far *)&cb);
+        break;
     default:
         return ST_DONE | ST_ERROR | ERR_BAD_COMMAND;
     }

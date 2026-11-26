@@ -100,6 +100,20 @@ back to exactly the same SS:ESP, returns to 16-bit code and restores the flags.
 - Tested with a DevHelp timer handler (`SetTimer`, function 1Dh) only. A hardware interrupt (`SetIRQ`, with `EOI` and
   shared lines) is untested.
 
+## PCI and device registers
+
+- **Configuration space:** `kit\ow32pci.h` reads it from the core with configuration mechanism #1 (ports `0xCF8` and
+  `0xCFC`). Do each access while holding a spinlock (interrupts off); the previous address value is restored. Other
+  drivers do not use your lock, so on several processors an access could still collide with theirs. The kit does not
+  write configuration space; do not size BARs by writing them in a running system.
+- **Device registers:** `KernVMAlloc(size, OW32_VMA_PHYS, &lin, &physVar, 0)` maps the physical address in
+  `physVar` (page aligned; add the offset inside the page yourself). Access them through a `volatile` pointer. Free the
+  mapping with `KernVMFree`. It may block: task time only.
+- **Memory BARs:** bit 0 clear; bits 1 and 2 = `10b` means a 64-bit BAR, whose upper half is in the next one.
+- **Reading is not always harmless:** some device registers change state when read. The sample reads only fixed
+  capability and version registers, so it can look at devices that other drivers are using.
+- Tested only by reading. Writing registers, bus mastering, DMA and interrupts of a real device are untested.
+
 ## Memory and locks
 
 The core calls the kernel's 32-bit services (KEE) directly; `kit\ow32dk.h` declares them and the link imports them
@@ -140,5 +154,5 @@ not required.
 
 ## Next steps for the kit
 
-More DevHelp services through `CALL16`, then hardware interrupts, PCI, memory-mapped registers
+More DevHelp services through `CALL16`, then hardware interrupts, writing to devices (DMA), memory-mapped registers
 and interrupts. Entering 32-bit code from an interrupt is untested and is the largest open question.

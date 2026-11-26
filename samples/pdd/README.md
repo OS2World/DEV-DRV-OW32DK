@@ -10,6 +10,8 @@ does the work.
 | generic IOCtl, category `0xA6`, function 1 | returns a signature, the pointer size (4), the counters and values from the core's own 32-bit globals (a call counter, an initialized value and the check of an 80 KB array) and the state of its kernel memory and locks (1 MB block, spinlock counter, mutex) and the result of calls down into 16-bit code (an echo, and DevHelp `VirtToLin` compared with `KernSelToFlat`) |
 | generic IOCtl, category `0xA6`, functions 3, 4, 5 | arm a timer handler (3: 16-bit counting only; 4: also calling the 32-bit core at interrupt time) and disarm it (5) |
 | generic IOCtl, category `0xA6`, function 6 | the timer counters |
+| generic IOCtl, category `0xA6`, function 7 | a PCI scan (up to 32 devices on buses 0 to 7), read only |
+| generic IOCtl, category `0xA6`, functions 8, 9 | the capability and version registers of the AHCI (8) or xHCI (9) controller, mapped and read only |
 | generic IOCtl, category `0xA6`, function 2 | returns the parameter text in upper case (up to 128 bytes) |
 
 Build from the project root (`compile_wat.cmd`); the driver is `bin\pdd\ow32pdd.sys`.
@@ -50,3 +52,7 @@ the checksum the core computed, and then runs 2000 rounds of a read and an IOCtl
 `timertest.exe` (also built by `compile_gcc.cmd`) tests interrupt-time calls: the timer handler in 16-bit code only,
 then calling the core, then the same while reads and IOCtls keep the core busy for 5 seconds; it always disarms the
 timer. It needs about 15 seconds.
+
+`pcitest.exe [vbox]` prints the PCI scan and the AHCI and xHCI registers, checks them, and repeats map, read and
+unmap 300 times. With `vbox` it also expects the devices of the VirtualBox test machine (adjust or leave out on other
+hardware).

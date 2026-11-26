@@ -38,6 +38,32 @@ struct ow32_timerinfo {
     unsigned long sum;              /* a running value updated by core_interrupt      */
 };
 
+/* operations of core_dispatch for the hardware requests (read only) */
+#define OP_PCISCAN     6      /* a0 = user data 16:16, a1 = length                                  */
+#define OP_MMIO        7      /* a0 = user data 16:16, a1 = length, a2 = which (OW32_MMIO_*)       */
+
+#define OW32_PCI_MAX   32
+struct ow32_pcidev {
+    unsigned long bus, dev, fn;
+    unsigned long id;           /* device id (high word), vendor id (low word)                      */
+    unsigned long classRev;     /* class, subclass, programming interface, revision                 */
+    unsigned long bar[6];
+    unsigned long irq;          /* interrupt pin (bits 8..15) and line (bits 0..7)                  */
+};
+struct ow32_pciinfo {
+    unsigned long count;
+    struct ow32_pcidev d[OW32_PCI_MAX];
+};
+#define OW32_MMIO_AHCI  1       /* SATA AHCI controller (class 010601), registers at BAR5           */
+#define OW32_MMIO_XHCI  2       /* USB xHCI controller (class 0C0330), registers at BAR0            */
+struct ow32_mmioinfo {
+    unsigned long found;        /* 1 if such a controller exists                                     */
+    unsigned long bus, dev, fn;
+    unsigned long phys;         /* physical address of its registers                                */
+    unsigned long mapRc;        /* result of KernVMAlloc                                            */
+    unsigned long reg[4];       /* registers at offsets 0x00, 0x04, 0x0C and 0x10 (read only)       */
+};
+
 /* the IOCtl interface of the device (generic IOCtl) */
 #define OW32_CATEGORY    0xA6
 #define OW32_GETINFO     0x01
@@ -46,6 +72,9 @@ struct ow32_timerinfo {
 #define OW32_TIMER_32    0x04       /* arm it, calling the 32-bit core too         */
 #define OW32_TIMER_STOP  0x05
 #define OW32_TIMERSTATS  0x06
+#define OW32_PCISCAN     0x07
+#define OW32_MMIO_A      0x08       /* AHCI registers */
+#define OW32_MMIO_X      0x09       /* xHCI registers */
 
 /* counters kept in the 16-bit data segment and updated by the core */
 struct ow32_stats {

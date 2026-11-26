@@ -48,6 +48,8 @@ extern unsigned long ow32_call16(unsigned long op, unsigned long arg);
 /* flags of KernVMAlloc, the VMDHA_* values of DevHlp VMAlloc */
 #define OW32_VMA_FIXED    0x0002UL      /* resident, never swapped out            */
 #define OW32_VMA_CONTIG   0x0008UL      /* physically contiguous                  */
+#define OW32_VMA_PHYS     0x0010UL      /* map the physical address given in *physaddr (device memory); free it
+                                           with KernVMFree                                                  */
 /* Both return 0 on success.  physaddr receives the physical address of a contiguous block.  May block: call from
    task time only. */
 extern unsigned long KernVMAlloc(unsigned long size, unsigned long flags, void **linaddr, void **physaddr,

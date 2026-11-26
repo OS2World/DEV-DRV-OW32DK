@@ -5,6 +5,7 @@
  * Copyright (c) 2026 OS2World.  BSD 3-clause license, see LICENSE.
  */
 #include "pdd.h"
+#include "ow32pci.h"
 
 #define ERR_FAILED   1
 
@@ -169,6 +170,95 @@ static unsigned long DoTimerStats(struct ow32_call *c)
     return KernCopyOut(OW32_FLAT(c->a[0]), &info, sizeof info) ? ERR_FAILED : 0;
 }
 
+/* ---- PCI and device registers (read only) --------------------------------- */
+static struct ow32_pciinfo pciInfo;     /* too big for the small thunk stack */
+
+static unsigned long PciRead(unsigned long bus, unsigned long dev, unsigned long fn, unsigned long reg)
+{
+    unsigned long v;
+
+    KernAcquireSpinLock(&spin);
+    v = ow32_pci_read32(bus, dev, fn, reg);
+    KernReleaseSpinLock(&spin);
+    return v;
+}
+
+static void PciScan(void)
+{
+    unsigned long bus, dev, fn, funcs, id, i, nbars;
+
+    pciInfo.count = 0;
+    for (bus = 0; bus < 8; bus++) {
+        for (dev = 0; dev < 32; dev++) {
+            id = PciRead(bus, dev, 0, 0x00);
+            if ((id & 0xFFFFUL) == 0xFFFFUL) continue;
+            funcs = (PciRead(bus, dev, 0, 0x0C) & 0x00800000UL) ? 8 : 1;     /* multi-function bit */
+            for (fn = 0; fn < funcs; fn++) {
+                struct ow32_pcidev *p;
+                id = PciRead(bus, dev, fn, 0x00);
+                if ((id & 0xFFFFUL) == 0xFFFFUL || pciInfo.count >= OW32_PCI_MAX) continue;
+                p = &pciInfo.d[pciInfo.count++];
+                p->bus = bus; p->dev = dev; p->fn = fn;
+                p->id = id;
+                p->classRev = PciRead(bus, dev, fn, 0x08);
+                nbars = ((PciRead(bus, dev, fn, 0x0C) >> 16) & 0x7FUL) == 0 ? 6 : 2;
+                for (i = 0; i < 6; i++)
+                    p->bar[i] = i < nbars ? PciRead(bus, dev, fn, 0x10 + 4 * i) : 0;
+                p->irq = PciRead(bus, dev, fn, 0x3C) & 0xFFFFUL;
+            }
+        }
+    }
+}
+
+static unsigned long DoPciScan(struct ow32_call *c)
+{
+    unsigned long n;
+
+    if (!ready) return ERR_FAILED;
+    PciScan();
+    n = sizeof pciInfo.count + pciInfo.count * sizeof pciInfo.d[0];
+    if (c->a[1] < n) return ERR_FAILED;
+    return KernCopyOut(OW32_FLAT(c->a[0]), &pciInfo, n) ? ERR_FAILED : 0;
+}
+
+/* Maps the registers of a controller and reads its fixed capability and version registers; reading them has no
+   side effect on a device another driver is using. */
+static unsigned long DoMmio(struct ow32_call *c)
+{
+    struct ow32_mmioinfo m;
+    unsigned long wantClass, barNo, i, bar, off, which = c->a[2];
+    void *lin = 0, *phys;
+
+    if (!ready || c->a[1] < sizeof m) return ERR_FAILED;
+    for (i = 0; i < sizeof m / 4; i++) ((unsigned long *)&m)[i] = 0;
+    wantClass = which == OW32_MMIO_AHCI ? 0x010601UL : 0x0C0330UL;
+    barNo = which == OW32_MMIO_AHCI ? 5 : 0;
+    PciScan();
+    for (i = 0; i < pciInfo.count; i++) {
+        struct ow32_pcidev *p = &pciInfo.d[i];
+        if ((p->classRev >> 8) != wantClass) continue;
+        bar = p->bar[barNo];
+        if (bar & 1) break;                                  /* an I/O bar: not this kind */
+        if ((bar & 6) == 4 && p->bar[barNo + 1] != 0) break; /* above 4 GB: not handled   */
+        m.found = 1;
+        m.bus = p->bus; m.dev = p->dev; m.fn = p->fn;
+        m.phys = bar & ~0xFUL;
+        off = m.phys & 0xFFFUL;
+        phys = (void *)(m.phys - off);
+        m.mapRc = KernVMAlloc(0x2000, OW32_VMA_PHYS, &lin, &phys, 0);
+        if (!m.mapRc) {
+            volatile unsigned long *r = (volatile unsigned long *)((char *)lin + off);
+            m.reg[0] = r[0x00 / 4];
+            m.reg[1] = r[0x04 / 4];
+            m.reg[2] = r[0x0C / 4];
+            m.reg[3] = r[0x10 / 4];
+            KernVMFree(lin);
+        }
+        break;
+    }
+    return KernCopyOut(OW32_FLAT(c->a[0]), &m, sizeof m) ? ERR_FAILED : 0;
+}
+
 unsigned long core_dispatch(unsigned long op, struct ow32_call *pcall)
 {
     coreCalls++;
@@ -185,6 +275,8 @@ unsigned long core_dispatch(unsigned long op, struct ow32_call *pcall)
     case OP_GETINFO: return DoGetInfo(pcall);
     case OP_UPPER:   return DoUpper(pcall);
     case OP_TIMERSTATS: return DoTimerStats(pcall);
+    case OP_PCISCAN: return DoPciScan(pcall);
+    case OP_MMIO:    return DoMmio(pcall);
     }
     return ERR_FAILED;
 }

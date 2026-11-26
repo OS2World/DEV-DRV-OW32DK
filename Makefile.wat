@@ -23,7 +23,7 @@ AFLAGS = -zq
 # hdr.obj must be first (device header at offset 0); tail.obj ends the resident 16-bit part.
 OBJS = $(BIN)\hdr.obj $(BIN)\pdd16.obj $(BIN)\devhlp.obj $(BIN)\thunk.obj $(BIN)\down.obj $(BIN)\intr.obj $(BIN)\timer.obj $(BIN)\core32.obj $(BIN)\tail.obj
 
-HDRS = $(SRC)\pdd.h $(SRC)\version.h $(KIT)\ow32dk.h
+HDRS = $(SRC)\pdd.h $(SRC)\version.h $(KIT)\ow32dk.h $(KIT)\ow32pci.h
 
 # ---- samples\ifs -------------------------------------------------------------
 ISRC = samples\ifs\src

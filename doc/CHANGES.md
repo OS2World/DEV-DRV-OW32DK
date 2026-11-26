@@ -1,3 +1,11 @@
+# Unreleased
+
+- `kit\ow32pci.h`: I/O ports (`ow32_inl`, `ow32_outl`) and reading PCI configuration space (mechanism #1) from the
+  core. `OW32_VMA_PHYS`: map device registers with `KernVMAlloc`.
+- Device driver sample: a PCI scan and the capability and version registers of the AHCI and xHCI controllers (read
+  only), with `test\pcitest.c`. On the VM it found the nine emulated devices, including those expected from the VM
+  settings; AHCI version 1.1, xHCI 1.0; 300 rounds of scan, map, read and unmap.
+
 # Release 0.14 (2026-11-25)
 
 Tested in the same VM (one virtual CPU), with both samples loaded at once. Not tested on real hardware.
