@@ -97,4 +97,5 @@ On an ArcaOS 5.1.2 virtual machine (VirtualBox, xHCI controller, the real dongle
   rejected the dongle once (code 0119h) with no visible problem; how the USB system treats that code was not checked.
   The reference gives 8019h.
 - Power management calls are only acknowledged. Unloading is not possible.
+- Several programs at once: the report is built in one buffer, which a second request can change while it is copied.
 - Real hardware, several processors, and USB host controllers other than the virtual machine's xHCI.

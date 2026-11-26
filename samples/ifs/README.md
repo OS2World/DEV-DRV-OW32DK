@@ -51,5 +51,6 @@ last line is `RESULT: all good (0 bad)` when everything passed.
 ## Known issues
 
 - One fabricated file and a one-entry root directory. No create, delete, rename or directories; no real storage.
-- `FS_MPSAFEFLAGS2` is not exported, so the kernel serializes the 16-bit entry points. The 32-bit core does no locking.
+- `FS_MPSAFEFLAGS2` is not exported. This sample has not been tested with several requests at once, and the 32-bit core
+  does no locking: see "Several requests at once" in `doc\ARCHITECTURE.md`.
 - `FS_INIT` runs in ring 3, so there is no 32-bit initialization at boot.

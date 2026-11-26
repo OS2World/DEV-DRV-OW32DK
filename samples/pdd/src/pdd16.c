@@ -28,6 +28,7 @@ extern WORD __far __pascal PHYSTOVIRT(DWORD phys, WORD cb, void __far * __far *p
 extern DWORD __far __pascal VIRTTOLIN(WORD sel, DWORD off);
 extern WORD __far __pascal SETTIMER(void);
 extern WORD __far __pascal RESETTIMER(void);
+extern WORD __far __pascal PROCBLOCK(DWORD event, DWORD ms);
 
 /* ---- DOS calls used at INIT time (imports) ------------------------------- */
 extern WORD __far __pascal DosRead(WORD hf, void __far *buf, WORD len, WORD __far *got);
@@ -97,7 +98,7 @@ typedef struct {
 
 /* ---- state ---------------------------------------------------------------- */
 void (__far *Device_Help)(void);        /* filled by INIT, used by devhlp.asm       */
-static struct ow32_call cb;             /* strategy calls are not reentered here    */
+static struct ow32_call cb;             /* shared: CALL32 copies it on entry to the core */
 static struct ow32_stats stats;
 unsigned long tick16;                   /* counted by the timer handler (timer.asm) */
 unsigned short timerMode;               /* 0 off, 1 or 2 (timer.asm reads it)       */
@@ -120,6 +121,33 @@ static WORD timerCommand(WORD mode)     /* arm (1, 2) or disarm (0) the timer ha
     return rc;
 }
 static void __far *virt;                /* result of PhysToVirt                     */
+
+/* ---- waits, for the tests with several processors ------------------------- */
+static struct ow32_blockstats blk;
+static DWORD waitSeq;                   /* a new event id for every wait             */
+static DWORD argSeq;                    /* a new number for every OW32_SMP_ARGS call */
+
+static WORD waitMs(DWORD ms)
+{
+    return PROCBLOCK(0x4F570000UL + (++waitSeq & 0xFFFFUL), ms);
+}
+
+/* Wait in 16-bit code and see whether another request came in meanwhile. */
+static void waitProbe(void)
+{
+    DWORD mine;
+    WORD rc;
+
+    blk.calls++;
+    mine = blk.calls;
+    blk.inside++;
+    if (blk.inside > blk.maxInside) blk.maxInside = blk.inside;
+    rc = waitMs(5);
+    if (blk.calls != mine) blk.entered++;
+    if (rc == WAIT_TIMED_OUT_RC) blk.timedOut++;
+    else blk.otherReturn++;
+    blk.inside--;
+}
 
 /* ---- boot messages (INIT only) -------------------------------------------- */
 static int fVerbose, fQuiet, fWait, fBeep;
@@ -220,6 +248,9 @@ static WORD doReadWrite(RPRW __far *rw, WORD op)
     WORD  n = rw->count;
 
     if (n == 0) return ST_DONE;
+    /* The mapping PhysToVirt gives is temporary: nothing may wait between it and its use.  So the core does its
+       one-time setup, which allocates memory, in a call of its own first. */
+    CALL32(OP_SETUP, (struct ow32_call __far *)&cb);
     if (PHYSTOVIRT(rw->address, n, (void __far * __far *)&virt) != 0) {
         rw->count = 0;
         return ST_DONE | ST_ERROR | ERR_GENERAL;
@@ -280,6 +311,37 @@ static WORD doIoctl(RPIOCTL __far *io)
         cb.a[2] = io->function == OW32_MMIO_A ? OW32_MMIO_AHCI : OW32_MMIO_XHCI;
         result = CALL32(io->function == OW32_PCISCAN ? OP_PCISCAN : OP_MMIO, (struct ow32_call __far *)&cb);
         break;
+    case OW32_SMP_PLAIN:                /* the probes: nothing is written to the shared record */
+    case OW32_SMP_SPIN:
+    case OW32_SMP_MUTEX:
+    case OW32_SMP_RESET:
+        if (io->function == OW32_SMP_RESET) {
+            blk.calls = blk.inside = blk.maxInside = blk.entered = blk.timedOut = blk.otherReturn = 0;
+        }
+        result = CALL32(io->function - OW32_SMP_PLAIN + OP_SMP_PLAIN, (struct ow32_call __far *)&cb);
+        return result == 0 ? ST_DONE : (ST_DONE | ST_ERROR | ERR_GENERAL);
+    case OW32_SMP_WAIT:
+        waitProbe();
+        return ST_DONE;
+    case OW32_SMP_BSTATS: {
+        unsigned char __far *to = (unsigned char __far *)io->data;
+        WORD i;
+        if (io->dataLen < sizeof blk) return ST_DONE | ST_ERROR | ERR_GENERAL;
+        for (i = 0; i < sizeof blk; i++) to[i] = ((const unsigned char *)&blk)[i];
+        return ST_DONE;
+    }
+    case OW32_SMP_ARGS:                 /* deliberately through the shared record: does it survive a wait? */
+        cb.a[0] = ++argSeq;
+        result = CALL32(OP_SMP_ARGS, (struct ow32_call __far *)&cb);
+        return result == 0 ? ST_DONE : (ST_DONE | ST_ERROR | ERR_GENERAL);
+    case OW32_SMP_MWAIT:
+        result = CALL32(OP_SMP_MUTEXWAIT, (struct ow32_call __far *)&cb);
+        return result == 0 ? ST_DONE : (ST_DONE | ST_ERROR | ERR_GENERAL);
+    case OW32_SMP_STATS:
+        cb.a[0] = OW32_FP(io->data);
+        cb.a[1] = io->dataLen;
+        result = CALL32(OP_SMP_STATS, (struct ow32_call __far *)&cb);
+        break;
     default:
         return ST_DONE | ST_ERROR | ERR_BAD_COMMAND;
     }
@@ -295,6 +357,8 @@ unsigned long __cdecl ow32_down(unsigned short op, unsigned long arg)
         return arg + 1;
     case DOWN_VIRTTOLIN:            /* arg: a 16:16 address; DevHlp VirtToLin gives its linear address */
         return VIRTTOLIN((WORD)(arg >> 16), arg & 0xFFFFUL);
+    case DOWN_WAIT:
+        return waitMs(arg);
     }
     return 0;
 }

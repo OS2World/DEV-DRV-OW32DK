@@ -16,10 +16,12 @@ static unsigned long coreSeed = OW32_SEED;
 #define BIG_WORDS  20000                /* 80000 bytes: more than the 64 KB of a 16-bit data segment */
 static unsigned long coreBig[BIG_WORDS];
 
-/* Kernel memory and locks.  They cannot be set up at INIT time (ring 3), so the first request does it.  The kernel
-   serializes the strategy calls of this driver, so two first requests cannot race here. */
+/* Kernel memory and locks.  They cannot be set up at INIT time (ring 3), so the first request does it.  An
+   allocation may wait, and while a request waits others can enter: the first one marks the setup as started before
+   it does anything that can wait, so it runs only once.  A request that comes in meanwhile finds "not ready". */
 #define HEAP_BYTES  (1024UL * 1024UL)
 static int           ready;
+static int           started;
 static unsigned long setupRc;
 static ow32_spinlock spin;
 static ow32_mutex    mutex;
@@ -259,17 +261,145 @@ static unsigned long DoMmio(struct ow32_call *c)
     return KernCopyOut(OW32_FLAT(c->a[0]), &m, sizeof m) ? ERR_FAILED : 0;
 }
 
+/* ---- several processors --------------------------------------------------- */
+static struct ow32_smpstats smp;
+static volatile long probeInside, spinHolders, mutexHolders;
+
+long AtomicAdd(volatile long *p, long v);                   /* returns the old value */
+#pragma aux AtomicAdd = 0xF0 0x0F 0xC1 0x02 parm [edx] [eax] value [eax];           /* lock xadd [edx],eax   */
+unsigned long AtomicCas(volatile unsigned long *p, unsigned long old, unsigned long new_);
+#pragma aux AtomicCas = 0xF0 0x0F 0xB1 0x0A parm [edx] [eax] [ecx] value [eax];     /* lock cmpxchg [edx],ecx */
+unsigned long ApicId(void);
+#pragma aux ApicId = "mov eax,1" 0x0F 0xA2 "shr ebx,24" value [ebx] modify [eax ecx edx];   /* cpuid */
+void CpuPause(void);
+#pragma aux CpuPause = 0xF3 0x90;
+
+static void Busy(unsigned long n)
+{
+    while (n--) CpuPause();
+}
+
+static void AtomicMax(unsigned long *p, unsigned long v)
+{
+    unsigned long old = *p, seen;
+    while (v > old) {
+        seen = AtomicCas(p, old, v);
+        if (seen == old) break;
+        old = seen;
+    }
+}
+
+static void AtomicOr(unsigned long *p, unsigned long bits)
+{
+    unsigned long old = *p, seen;
+    for (;;) {
+        seen = AtomicCas(p, old, old | bits);
+        if (seen == old) break;
+        old = seen;
+    }
+}
+
+/* read, wait, write: loses updates unless only one caller at a time is here */
+static void SlowIncrement(unsigned long *counter, volatile long *holders, unsigned long *broken)
+{
+    unsigned long v;
+
+    if (AtomicAdd(holders, 1) != 0) AtomicAdd((volatile long *)broken, 1);
+    v = *(volatile unsigned long *)counter;
+    Busy(200);
+    *(volatile unsigned long *)counter = v + 1;
+    AtomicAdd(holders, -1);
+}
+
+static unsigned long DoSmpProbe(unsigned long op)
+{
+    unsigned long n = (unsigned long)AtomicAdd(&probeInside, 1) + 1;
+
+    AtomicAdd((volatile long *)&smp.entries, 1);
+    AtomicMax(&smp.maxInside, n);
+    if (n > 1) AtomicAdd((volatile long *)&smp.overlapped, 1);
+    AtomicOr(&smp.cpuMask, 1UL << (ApicId() & 31));
+    Busy(2000);                                             /* stay a while, so that overlap can be seen */
+    if (op == OP_SMP_SPIN && ready) {
+        AtomicAdd((volatile long *)&smp.spinCalls, 1);
+        KernAcquireSpinLock(&spin);
+        SlowIncrement(&smp.spinCount, &spinHolders, &smp.spinBroken);
+        KernReleaseSpinLock(&spin);
+    } else if (op == OP_SMP_MUTEX && ready) {
+        AtomicAdd((volatile long *)&smp.mutexCalls, 1);
+        KernRequestExclusiveMutex(&mutex);
+        SlowIncrement(&smp.mutexCount, &mutexHolders, &smp.mutexBroken);
+        KernReleaseExclusiveMutex(&mutex);
+    }
+    AtomicAdd(&probeInside, -1);
+    return 0;
+}
+
+/* Does the call record stay what it was across a wait?  Only numbers are compared. */
+static unsigned long DoSmpArgs(struct ow32_call *c)
+{
+    unsigned long before = c->a[0], n;
+
+    n = (unsigned long)AtomicAdd((volatile long *)&smp.argInside, 1) + 1;
+    AtomicMax(&smp.argMaxInside, n);
+    AtomicAdd((volatile long *)&smp.argCalls, 1);
+    if (ow32_call16(DOWN_WAIT, 2) != WAIT_TIMED_OUT_RC)
+        AtomicAdd((volatile long *)&smp.waitBadReturn, 1);
+    if (c->a[0] != before)
+        AtomicAdd((volatile long *)&smp.argChanged, 1);
+    AtomicAdd((volatile long *)&smp.argInside, -1);
+    return 0;
+}
+
+/* A mutex held across a wait: the other requests that come in meanwhile have to queue for it. */
+static unsigned long DoSmpMutexWait(void)
+{
+    unsigned long n, v;
+
+    if (!ready) return ERR_FAILED;
+    n = (unsigned long)AtomicAdd((volatile long *)&smp.waitInside, 1) + 1;
+    AtomicMax(&smp.waitMaxInside, n);
+    AtomicAdd((volatile long *)&smp.waitCalls, 1);
+    KernRequestExclusiveMutex(&mutex);
+    if (AtomicAdd(&mutexHolders, 1) != 0) AtomicAdd((volatile long *)&smp.waitBroken, 1);
+    v = *(volatile unsigned long *)&smp.waitCount;
+    if (ow32_call16(DOWN_WAIT, 2) != WAIT_TIMED_OUT_RC)
+        AtomicAdd((volatile long *)&smp.waitBadReturn, 1);
+    *(volatile unsigned long *)&smp.waitCount = v + 1;
+    AtomicAdd(&mutexHolders, -1);
+    KernReleaseExclusiveMutex(&mutex);
+    AtomicAdd((volatile long *)&smp.waitInside, -1);
+    return 0;
+}
+
+static unsigned long DoSmpReset(void)
+{
+    unsigned long i;
+    for (i = 0; i < sizeof smp / 4; i++) ((unsigned long *)&smp)[i] = 0;
+    return 0;
+}
+
+static unsigned long DoSmpStats(struct ow32_call *c)
+{
+    if (c->a[1] < sizeof smp) return ERR_FAILED;
+    smp.ready = ready;
+    return KernCopyOut(OW32_FLAT(c->a[0]), &smp, sizeof smp) ? ERR_FAILED : 0;
+}
+
 unsigned long core_dispatch(unsigned long op, struct ow32_call *pcall)
 {
     coreCalls++;
-    if (!ready && !setupRc)
+    if (!started) {
+        started = 1;                        /* before anything that can wait */
         CoreSetup();
+    }
     if (ready) {
         KernAcquireSpinLock(&spin);
         lockedCalls++;
         KernReleaseSpinLock(&spin);
     }
     switch (op) {
+    case OP_SETUP:   return 0;
     case OP_READ:    return DoRead(pcall);
     case OP_WRITE:   return DoWrite(pcall);
     case OP_GETINFO: return DoGetInfo(pcall);
@@ -277,6 +407,13 @@ unsigned long core_dispatch(unsigned long op, struct ow32_call *pcall)
     case OP_TIMERSTATS: return DoTimerStats(pcall);
     case OP_PCISCAN: return DoPciScan(pcall);
     case OP_MMIO:    return DoMmio(pcall);
+    case OP_SMP_PLAIN:
+    case OP_SMP_SPIN:
+    case OP_SMP_MUTEX: return DoSmpProbe(op);
+    case OP_SMP_RESET: return DoSmpReset();
+    case OP_SMP_STATS: return DoSmpStats(pcall);
+    case OP_SMP_ARGS:  return DoSmpArgs(pcall);
+    case OP_SMP_MUTEXWAIT: return DoSmpMutexWait();
     }
     return ERR_FAILED;
 }

@@ -48,5 +48,6 @@ on real hardware. Sending with the FIFOs on worked. A few interrupts were not cl
 
 ## Not done
 
-No waiting (the test polls), no modem control, no line settings, no shared interrupt, no hardware flow control, not
+One user at a time: the send and receive requests use one temporary buffer each, which a second request can change
+while the first waits. No waiting (the test polls), no modem control, no line settings, no shared interrupt, no hardware flow control, not
 tested on real hardware or several processors.

@@ -29,7 +29,9 @@ Run only in ring 0. It:
    bp+4 far return address, bp+8 `pcall`, bp+12 `op`);
 2. far-jumps into the kernel's flat code segment through `Dos32FlatCS` (DOSCALLS ordinal 369);
 3. loads `Dos32FlatDS` (370) into DS and ES, **then** calls `KernThunkStackTo32` (KEE 41): the stack is now flat;
-4. converts `pcall` with `KernSelToFlat` (KEE 66) and calls `core_dispatch(op, pcall)`;
+4. converts `pcall` with `KernSelToFlat` (KEE 66), **copies the 32-byte record onto its stack** and calls
+   `core_dispatch(op, copy)` (see "Several requests at once"). What the core writes into the record is not seen by
+   the 16-bit side: results go back through the return value or through pointers in the record;
 5. calls `KernThunkStackTo16` (KEE 40), far-jumps back, and returns the result in DX:AX.
 
 ## Rules
@@ -54,6 +56,36 @@ Each of these cost a trap or a hang, or was found before one.
    object with the end markers last, with the data marker in a segment of its own.
 9. KEE imports have a leading underscore for the C side (`_KernCopyOut`) and none for assembler
    (`KernThunkStackTo32`).
+
+## Several requests at once
+
+**Do not assume that a driver handles one request at a time.** What the probes of the character device sample
+(`smptest.exe`) showed, on a VM with one processor and on a computer with four logical processors:
+
+| Question | Observed |
+|---|---|
+| Which processors run the driver? | all four |
+| Were two requests ever running inside it at the same instant (no waiting involved)? | no: at most one, in about 110,000 calls made by 8 threads |
+| While a request **waits** inside the driver, can another one enter? | **yes**: with 8 threads, others entered during 1103 of 1256 waits, and 8 were waiting at once |
+
+The second row is what was observed with these character device requests on these systems. It is not a documented
+guarantee, and it says nothing about interrupt handlers or other kinds of drivers. The third row is certain: anything
+that can wait lets other requests in. That includes mutexes, `ProcBlock`, and presumably memory allocation and copying
+to or from pageable user memory (those two were not tested for it).
+
+Before 0.19, all requests shared one call record in the 16-bit data segment, and the core got a pointer to it. After a
+wait the record could hold another request's arguments: in the probe, 1100 of 1256 requests saw theirs change.
+
+- **The call record is safe now:** `CALL32` gives each call its own copy before anything can wait. Fill the record
+  and call `CALL32` directly, with nothing in between that can wait.
+- **Everything else that is shared is the driver's job:** static buffers and variables in both halves. Use the
+  stack (it is small), a mutex, or one buffer per request.
+- **One-time setup:** mark it as started before the first thing that can wait, or allocate into local variables and
+  publish only if no other request has done so meanwhile (the RAM disk sample).
+- **`PhysToVirt`:** its result is temporary. Nothing may wait between the call and the use of the address, so do any
+  allocation in an earlier `CALL32` (the character device sample).
+- A mutex held across a wait kept other requests out correctly, with 8 requests competing for it. A spinlock must
+  never be held across a wait. The spinlock was never contended in these tests.
 
 ## CALL16: from the core down to 16-bit code
 
@@ -175,7 +207,7 @@ The core calls the kernel's 32-bit services (KEE) directly; `kit\ow32dk.h` decla
 from `KEE` by ordinal: `KernVMAlloc` 60, `KernVMFree` 61, `KernAllocSpinLock` 10, `KernAcquireSpinLock` 12,
 `KernReleaseSpinLock` 13, `KernAllocMutexLock` 20, `KernRequestExclusiveMutex` 25, `KernReleaseExclusiveMutex` 26.
 
-- **Set them up on the first request,** not at `INIT` (ring 3). In the sample the kernel serializes the strategy calls,
+- **Set them up on the first request,** not at `INIT` (ring 3). The sample marks the setup as started first (see "Several requests at once");
   so two first requests cannot race; a driver whose calls can run in parallel needs its own guard.
 - `KernVMAlloc(size, OW32_VMA_FIXED, &lin, &phys, 0)` returns resident memory; 1 MB was tested. It may block, so call it
   only in task time.

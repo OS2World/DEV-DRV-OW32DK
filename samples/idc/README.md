@@ -38,5 +38,5 @@ which must rise by exactly three for each request), then runs 3000 mixed rounds.
 
 ## Not done
 
-Calls at interrupt time, calls from `INIT`, protection against a provider calling back into the client, and several
+Several programs at once: the client keeps one request and one buffer. Calls at interrupt time, calls from `INIT`, protection against a provider calling back into the client, and several
 processors are untested. Tested only between two OW32DK drivers; no system driver's IDC interface was used.

@@ -9,7 +9,7 @@
 #define ERR_FAILED   1
 #define DISK_BYTES   (TOTAL_SECTORS * SECTOR_BYTES)
 
-static unsigned char *disk;             /* DISK_BYTES of fixed kernel memory                */
+static unsigned char *disk;             /* DISK_BYTES of fixed kernel memory; set when formatted */
 static unsigned long  setupFailed;
 
 static void Fill(unsigned char *p, unsigned long n, unsigned char v)
@@ -25,7 +25,7 @@ static void Put(unsigned char *p, const void *src, unsigned long n)
 }
 
 /* an empty FAT12 file system with a volume label */
-static void Format(void)
+static void Format(unsigned char *disk)
 {
     static const struct ow32_bpb bpb = OW32_BPB_INIT;
     unsigned char *boot = disk, *fat, *root;
@@ -53,7 +53,9 @@ static void Format(void)
     root[11] = 0x08;
 }
 
-/* Called before every disk operation.  Memory cannot be allocated at INIT time (ring 3). */
+/* Called before every disk operation.  Memory cannot be allocated at INIT time (ring 3).  The allocation may wait,
+   and another request can enter then: whoever comes back first publishes the disk, a second one frees its memory.
+   Nothing between the last check and the publishing can wait. */
 static unsigned long Setup(void)
 {
     void *lin = 0, *phys = 0;
@@ -61,9 +63,13 @@ static unsigned long Setup(void)
     if (disk) return 0;
     if (setupFailed) return setupFailed;
     setupFailed = KernVMAlloc(DISK_BYTES, OW32_VMA_FIXED, &lin, &phys, 0);
+    if (disk) {                             /* another request was faster */
+        if (!setupFailed) KernVMFree(lin);
+        return 0;
+    }
     if (setupFailed) return setupFailed;
+    Format((unsigned char *)lin);
     disk = (unsigned char *)lin;
-    Format();
     return 0;
 }
 

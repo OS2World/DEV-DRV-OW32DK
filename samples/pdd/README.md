@@ -53,6 +53,12 @@ the checksum the core computed, and then runs 2000 rounds of a read and an IOCtl
 then calling the core, then the same while reads and IOCtls keep the core busy for 5 seconds; it always disarms the
 timer. It needs about 15 seconds.
 
+`smptest.exe [seconds]` calls probe requests (IOCtl functions `0Ah` to `12h`, which never use a request's data as an
+address) from several threads, two for each processor: how many requests are inside the core at once and on which
+processors; a counter under a spinlock and under a mutex; whether another request enters while one waits; that each
+call keeps its own arguments across a wait; and a mutex held across a wait. See "Several requests at once" in
+`doc\ARCHITECTURE.md` for what it showed.
+
 `pcitest.exe [vbox]` prints the PCI scan and the AHCI and xHCI registers, checks them, and repeats map, read and
 unmap 300 times. With `vbox` it also expects the devices of the VirtualBox test machine (adjust or leave out on other
 hardware).

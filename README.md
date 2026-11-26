@@ -77,15 +77,17 @@ them: a bad driver can stop the boot (reset, Alt+F1, copy the backup over `C:\CO
 
 ## What the kit does not do yet
 
-- **Most kernel driver services (DevHlp) from 32-bit code.** The core can call 16-bit code (`kit\down.asm`), and
-  DevHelp `VirtToLin` works that way; calls that block, calls at interrupt time and the other services are untested.
-- **Real contention.** The locks have only been taken by one caller at a time.
+- **Most kernel driver services (DevHlp) from 32-bit code.** The core can call 16-bit code (`kit\down.asm`);
+  DevHelp `VirtToLin` and a waiting `ProcBlock` (also with several requests waiting) work that way. Calls at
+  interrupt time and the other services are untested.
+- **Spinlock contention.** The mutex has been tested with requests competing for it; the spinlock never was.
 - **Most hardware features.** One non-shared ISA interrupt works (`samples\serial`), PCI configuration space and
   device registers can be read (`kit\ow32pci.h`, `KernVMAlloc` with `OW32_VMA_PHYS`); shared and PCI interrupts,
   writing to PCI devices and DMA are not tried.
 - **Interrupts on several processors.** The interrupt stack is single.
-- **Several callers at once.** The samples keep one call record and do no locking. They were tested from one program
-  at a time on one virtual CPU.
+- **Samples with several callers at once.** Only the character device sample's probes were tested that way. The
+  other samples do little or no locking of their own shared data; see "Several requests at once" in
+  [doc/ARCHITECTURE.md](doc/ARCHITECTURE.md).
 - **USB beyond the basics.** The USB sample does one standard control transfer; configuring a device and bulk,
   interrupt and isochronous transfers are not tried.
 - **Initialization in 32-bit code.** The `INIT` request runs in ring 3; the core cannot be entered from it.

@@ -1,3 +1,13 @@
+# Unreleased
+
+- **Fixed (kit):** all requests of a driver shared one call record, and the core worked on it directly. While a
+  request waits inside a driver another one can enter and fill the record again, so a core could go on with another
+  request's arguments. `CALL32` now gives every call its own copy. **Rebuild drivers made with 0.18 or older.**
+- Fixed (character device sample): its one-time setup could run twice, and could wait between `PhysToVirt` and the
+  use of the mapped address. Fixed (RAM disk sample): two first requests could each create the disk.
+- New: `smptest.exe` with probe requests in the character device sample. First test on a real computer (four logical
+  processors), for this sample only.
+
 # Release 0.18 (2026-11-26)
 
 Tested in the same VM (one virtual CPU), with all seven sample drivers loaded at once. Not tested on real hardware (the

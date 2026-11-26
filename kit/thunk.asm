@@ -56,6 +56,8 @@ core_ret16:
 CALL32 endp
 _TEXT ends
 
+CALL_BYTES equ 32                       ; sizeof (struct ow32_call), ow32dk.h
+
 _TEXT32 segment word public 'CODE' use32
         assume cs:_TEXT32
 
@@ -69,10 +71,21 @@ core_stub:
         push    edi
         call    KernSelToFlat           ; flat pointer to the call record
         add     esp, 4
+
+        ; Give this call its OWN copy of the record, on its stack, before anything can wait.  While a request waits
+        ; inside a driver another one can enter, and it fills the same record in the 16-bit data segment.
+        push    esi                     ; op
+        sub     esp, CALL_BYTES
+        mov     esi, eax
+        mov     edi, esp
+        mov     ecx, CALL_BYTES / 4
+        rep     movsd                   ; DS and ES are flat, direction flag cleared above
+        mov     eax, esp                ; the copy
+        mov     ecx, [esp + CALL_BYTES] ; op
         push    eax
-        push    esi
-        call    _core_dispatch          ; cdecl: core_dispatch(op, pcall)
-        add     esp, 8
+        push    ecx
+        call    _core_dispatch          ; cdecl: core_dispatch(op, copy of the record)
+        add     esp, 8 + CALL_BYTES + 4
 
         push    eax
         call    KernThunkStackTo16

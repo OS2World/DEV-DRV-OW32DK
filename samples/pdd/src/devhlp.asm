@@ -44,6 +44,42 @@ v2l_ok:
         retf    6
 VIRTTOLIN endp
 
+; DevHlp ProcBlock (function 4): wait for an event with a time limit.  AX:BX = event id, DI:CX = milliseconds,
+; DH = 0 (interruptible).  Nothing ever wakes these event ids, so a wait ends by time-out.
+; Carry clear: woken; carry set and zero set: time-out; carry set, zero clear: interrupted.
+;
+; unsigned short far pascal PROCBLOCK(unsigned long event, unsigned long ms);   0 woken, 1 time-out, 2 interrupted
+        public  PROCBLOCK
+PROCBLOCK proc far
+        push    bp
+        mov     bp, sp                  ; bp+2 far return, bp+6 ms (4), bp+10 event (4)
+        push    ds
+        push    es
+        push    bx
+        push    si
+        push    di
+        mov     cx, word ptr [bp + 6]
+        mov     di, word ptr [bp + 8]
+        mov     bx, word ptr [bp + 10]
+        mov     ax, word ptr [bp + 12]
+        xor     dh, dh
+        mov     dl, 4
+        call    dword ptr [_Device_Help]
+        mov     ax, 0
+        jnc     short pb_done
+        mov     ax, 1
+        jz      short pb_done
+        mov     ax, 2
+pb_done:
+        pop     di
+        pop     si
+        pop     bx
+        pop     es
+        pop     ds
+        pop     bp
+        retf    8
+PROCBLOCK endp
+
 _TEXT   ends
 
         end

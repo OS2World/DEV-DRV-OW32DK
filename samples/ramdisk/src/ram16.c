@@ -126,7 +126,7 @@ typedef struct {                        /* data packet of DSK_GETDEVICEPARAMS   
 void (__far *Device_Help)(void);        /* filled by INIT, used by kit\physvirt.asm  */
 static struct ow32_bpb bpb = OW32_BPB_INIT;
 static WORD bpbArray[1];
-static struct ow32_call cb;             /* strategy calls are not reentered here     */
+static struct ow32_call cb;             /* shared: CALL32 copies it on entry to the core */
 static void __far *virt;
 static int mediaSeen;
 static struct ow32_ramstats counts;

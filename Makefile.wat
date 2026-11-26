@@ -238,6 +238,7 @@ import DOSBEEP DOSCALLS.50
 import Dos32FlatCS DOSCALLS.369
 import Dos32FlatDS DOSCALLS.370
 import _KernVMAlloc KEE.60
+import _KernVMFree KEE.61
 import _KernSelToFlat KEE.66
 import KernSelToFlat KEE.66
 import KernThunkStackTo16 KEE.40

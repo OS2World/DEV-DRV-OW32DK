@@ -53,7 +53,7 @@ unsigned long Device_Help = 0UL;
    when the driver may stay loaded. */
 /* The kit's CALL32 (kit\thunk.asm) takes the arguments of an FS_* call packed into one record, converts them in
    the 32-bit core and brings the 32-bit result back in DX:AX.  Ring 0 only: never from FS_INIT. */
-static struct ow32_call cb;         /* FS_* calls into a 16-bit file system are serialized by the kernel */
+static struct ow32_call cb;         /* shared by all FS_* calls: CALL32 copies it on entry to the core */
 #define DO32(op) ((unsigned short)CALL32((op), (struct ow32_call __far *)&cb))
 
 /* FS_INIT runs in ring 3 with I/O privilege (CS/SS are ring-3 selectors), where the kernel's flat code

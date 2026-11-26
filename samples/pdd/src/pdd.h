@@ -16,6 +16,7 @@
 /* operations of ow32_down (16-bit code called from the core) */
 #define DOWN_ECHO       1      /* returns arg + 1                                        */
 #define DOWN_VIRTTOLIN  2      /* DevHlp VirtToLin of the 16:16 address in arg           */
+#define DOWN_WAIT       3      /* wait arg milliseconds (DevHlp ProcBlock)               */
 
 /* interrupt-time operation (core_interrupt), used by timer.asm */
 #define OP_TICK        20
@@ -64,6 +65,41 @@ struct ow32_mmioinfo {
     unsigned long reg[4];       /* registers at offsets 0x00, 0x04, 0x0C and 0x10 (read only)       */
 };
 
+/* operations for the tests with several processors.  The probes take NO arguments: if two requests could be inside
+   the driver together, the shared call record would not be safe, and the probes must work to show it. */
+#define OP_SMP_PLAIN   8      /* count the calls inside the core at once                            */
+#define OP_SMP_SPIN    9      /* the same, then update a counter under a spinlock                   */
+#define OP_SMP_MUTEX   10     /* the same, then update a counter under a mutex                      */
+#define OP_SMP_RESET   11
+#define OP_SMP_STATS   12     /* a0 = user data 16:16, a1 = length                                  */
+#define OP_SMP_ARGS    13     /* a0 = a number: read it, wait, read it again (never used as address) */
+#define OP_SMP_MUTEXWAIT 14   /* update a counter under a mutex, WAITING while holding it            */
+#define OP_SETUP       15     /* nothing but the one-time setup that every operation starts if needed */
+
+struct ow32_smpstats {
+    unsigned long ready;            /* 1 if the locks were set up                                    */
+    unsigned long entries;          /* probe calls (counted atomically)                              */
+    unsigned long maxInside;        /* highest number of probe calls inside the core at once         */
+    unsigned long overlapped;       /* calls that found another probe call inside                    */
+    unsigned long cpuMask;          /* one bit per processor (initial APIC id modulo 32) seen        */
+    unsigned long spinCalls, spinCount, spinBroken;     /* calls, locked counter, two holders seen   */
+    unsigned long mutexCalls, mutexCount, mutexBroken;
+    unsigned long argCalls, argChanged;                 /* the call record changed during a wait */
+    unsigned long argInside, argMaxInside;              /* requests in that path at once         */
+    unsigned long waitCalls, waitCount, waitBroken;     /* the mutex held across a wait          */
+    unsigned long waitInside, waitMaxInside;            /* requests in that path at once         */
+    unsigned long waitBadReturn;                        /* waits that did not end by time-out    */
+};
+
+/* counters of the waits in 16-bit code (OW32_SMP_WAIT), kept by the 16-bit part */
+struct ow32_blockstats {
+    unsigned long calls;
+    unsigned long inside, maxInside;    /* requests waiting at the same time                    */
+    unsigned long entered;              /* waits during which another request entered           */
+    unsigned long timedOut, otherReturn;
+};
+#define WAIT_TIMED_OUT_RC  1            /* PROCBLOCK result                                      */
+
 /* the IOCtl interface of the device (generic IOCtl) */
 #define OW32_CATEGORY    0xA6
 #define OW32_GETINFO     0x01
@@ -75,6 +111,15 @@ struct ow32_mmioinfo {
 #define OW32_PCISCAN     0x07
 #define OW32_MMIO_A      0x08       /* AHCI registers */
 #define OW32_MMIO_X      0x09       /* xHCI registers */
+#define OW32_SMP_PLAIN   0x0A       /* the probes and their statistics                          */
+#define OW32_SMP_SPIN    0x0B
+#define OW32_SMP_MUTEX   0x0C
+#define OW32_SMP_RESET   0x0D
+#define OW32_SMP_STATS   0x0E
+#define OW32_SMP_WAIT    0x0F       /* wait in 16-bit code                                      */
+#define OW32_SMP_ARGS    0x10
+#define OW32_SMP_MWAIT   0x11
+#define OW32_SMP_BSTATS  0x12       /* data: struct ow32_blockstats                             */
 
 /* counters kept in the 16-bit data segment and updated by the core */
 struct ow32_stats {
