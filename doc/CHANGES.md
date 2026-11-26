@@ -1,4 +1,6 @@
-# Unreleased
+# Release 0.16 (2026-11-25)
+
+Tested in the same VM (one virtual CPU), with all three samples loaded at once. Not tested on real hardware.
 
 - New sample `samples\ramdisk`: `OW32RAM.SYS`, an 8 MB FAT RAM disk (block device driver) with the disk owned by the
   32-bit core. `ramtest.exe`: file system, device parameters, raw read, three rounds of writing and verifying about
