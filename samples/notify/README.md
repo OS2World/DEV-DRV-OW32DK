@@ -85,6 +85,9 @@ compile_gcc.cmd
 run_tests.cmd
 ```
 
+`ntftest.exe soak [seconds]` runs one reader against one event per timer tick and counts waits that ran out although
+a message was there, and long gaps.
+
 `ntftest.exe` (it starts itself again for two cases) checks: a read with no waiting; a time limit; 60 waiting reads in
 order, woken by `ProcRun`; five threads reading at once, all five waiting together, every message delivered exactly
 once; a program killed while its read waits for ever; the semaphore, including a bad handle and silence after
@@ -108,10 +111,20 @@ runs in a row passed.
 So with several readers of one queue, `ProcRun` wakes all of them and says nothing about who gets the data. A driver
 that has to share fairly, or has many waiters, needs more than this sample does (for example an event id per reader).
 
+**On a real computer with four logical processors** (only this driver of the samples loaded) the test passed too, with
+the same picture (60 of 60 woken by `ProcRun`; five readers waiting at once, one getting all messages; the semaphore
+30 of 30). `ntftest soak 180` (one reader, one event every tick, machine otherwise idle): 5584 waits, all ended by
+`ProcRun`, none by the end of a slice, longest time between two reads 45 ms.
+
+**The soak says little about the lost wake-up.** A wake-up can only be lost if the event arrives in the very short
+time between the reader's check and its `ProcBlock`. Here the reader is woken by one timer tick and waits again almost
+at once, far from the next tick about 31 ms later, so the test hardly ever, or never, gets into that time. "None
+seen" is not proof that it cannot happen. Keep the time limit on each wait.
+
 ## Not done
 
-- **Not run on several processors or on real hardware.** In particular the lost wake-up described above has not been
-  looked for there.
+- **The lost wake-up on several processors** has not been provoked: that needs an event source whose timing does not
+  follow the reader.
 - One semaphore, one time limit, one queue for everybody. No non-blocking open mode, no select-like waiting.
 - A real interrupt as the source (the timer stands in for it).
 - Killing was tested with `DosKillProcess`; Ctrl+Break and killing a single thread were not tried.

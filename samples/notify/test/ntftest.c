@@ -7,7 +7,9 @@
    6: an event semaphore: posted for new messages, quiet after it is unregistered;
    7: a program that ends without unregistering its semaphore: the driver closes it;
    8: messages nobody read are dropped when the last program closes the device.
-   The program starts itself again for 5 and 7 (arguments "block" and "sem"). */
+   The program starts itself again for 5 and 7 (arguments "block" and "sem").
+   "ntftest soak [seconds]" instead looks for lost wake-ups: ONE reader, one event every tick.  With one reader nobody
+   else can hide a lost wake-up: the read would only come back when its 500 ms slice runs out. */
 #define INCL_DOS
 #define INCL_DOSERRORS
 #define INCL_DOSDEVICES
@@ -149,6 +151,47 @@ static int childEnded(PID pid, ULONG ms, RESULTCODES *res)
     }
 }
 
+static int soak(ULONG seconds)
+{
+    HFILE h = openDev();
+    struct stats a, b;
+    ULONG msg[64], n, rc = 0, i, t0, t, last, gap, maxGap = 0, longGaps = 0, got = 0, prev = 0, missing = 0, reads = 0;
+
+    setTimeout(h, FOREVER);
+    a = getStats(h);
+    rc = start(h, 1);
+    printf("soak: one reader, one event every timer tick, %lu s\n", seconds);
+    CHECK(rc == 0, "start rc=%lu", rc);
+    t0 = last = now();
+    while (rc == 0 && (t = now()) - t0 < seconds * 1000UL) {
+        rc = DosRead(h, msg, sizeof msg, &n);
+        if (rc || n == 0) { CHECK(0, "read rc=%lu bytes=%lu", rc, n); break; }
+        t = now();
+        gap = t - last;
+        last = t;
+        if (reads++) {
+            if (gap > maxGap) maxGap = gap;
+            if (gap >= 400) longGaps++;
+        }
+        for (i = 0; i < n / 4; i++, got++) {
+            if (got && msg[i] != prev + 1) missing++;
+            prev = msg[i];
+        }
+    }
+    ctl(h, F_STOP, NULL, 0);
+    b = getStats(h);
+    printf("  messages %lu in %lu reads, out of order or missing %lu, dropped %lu\n", got, reads, missing,
+           b.dropped - a.dropped);
+    printf("  waits %lu: woken by ProcRun %lu, slice ran out %lu, with a message waiting %lu\n", b.waits - a.waits,
+           b.wokenByRun - a.wokenByRun, b.sliceEnds - a.sliceEnds, b.foundAfterSlice - a.foundAfterSlice);
+    printf("  longest time between two reads %lu ms; times of 400 ms or more: %lu\n", maxGap, longGaps);
+    printf("  => lost wake-ups: %s\n", b.foundAfterSlice != a.foundAfterSlice ? "SEEN (or a very late one)" : "none seen");
+    CHECK(got > seconds * 20 && missing == 0, "messages");
+    DosClose(h);
+    printf(bad ? "RESULT: %d BAD\n" : "RESULT: all good (%d bad)\n", bad);
+    return bad ? 1 : 0;
+}
+
 int main(int argc, char **argv)
 {
     HFILE h;
@@ -164,6 +207,7 @@ int main(int argc, char **argv)
     setvbuf(stdout, NULL, _IONBF, 0);
     if (argc > 1 && !strcmp(argv[1], "block")) return childBlock();
     if (argc > 1 && !strcmp(argv[1], "sem")) return childSem();
+    if (argc > 1 && !strcmp(argv[1], "soak")) return soak(argc > 2 ? strtoul(argv[2], NULL, 10) : 60);
     DosGetInfoBlocks(&tib, &pib);
     DosQueryModuleName(pib->pib_hmte, sizeof self, (PCHAR) self);
 
