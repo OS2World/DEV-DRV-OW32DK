@@ -3,6 +3,7 @@
 # samples\pdd: OW32PDD.SYS, a character device driver with a 32-bit core.
 # samples\ifs: SAMPLE32.IFS, a file system with a 32-bit core (files over 4 GB).
 # samples\ramdisk: OW32RAM.SYS, a RAM disk block device driver with a 32-bit core.
+# samples\idc: OW32IDCP.SYS and OW32IDCC.SYS, driver-to-driver calls (AttachDD).
 # samples\serial: OW32SER.SYS, a serial port test driver using hardware interrupts, with a 32-bit core.
 # One mixed 16/32-bit LX physical device driver: the 16-bit part (wcc, wasm), the 32-bit core (wcc386) and the
 # thunk between them (wasm).
@@ -54,7 +55,18 @@ SCFLAGS32 = -i=$(SSRC) -i=$(KIT) -bt=os2 -3 -mf -ecc -s -zl -zc -zq -nt=_TEXT32 
 SOBJS = $(SBIN)\hdr.obj $(SBIN)\ser16.obj $(SBIN)\irq.obj $(SBIN)\intr.obj $(SBIN)\thunk.obj $(SBIN)\core32.obj $(SBIN)\tail.obj
 SHDRS = $(SSRC)\serial.h $(SSRC)\version.h $(KIT)\ow32dk.h $(KIT)\ow32pci.h
 
-all: $(DRV) $(IFS) $(RDRV) $(SDRV) .SYMBOLIC
+# ---- samples\idc ---------------------------------------------------------------
+DSRC = samples\idc
+DBIN = bin\idc
+DPRV = $(DBIN)\ow32idcp.sys
+DCLI = $(DBIN)\ow32idcc.sys
+DCFLAGS = -i=$(DSRC) -i=$(DSRC)\client -i=$(KIT) -bt=os2 -ms -2 -s -zu -zl -zp1 -zq -wx
+DCFLAGS32 = -i=$(DSRC) -i=$(DSRC)\client -i=$(KIT) -bt=os2 -3 -mf -ecc -s -zl -zc -zq -nt=_TEXT32 -nc=CODE -nd=C32 -wx
+DPOBJS = $(DBIN)\prov.obj $(DBIN)\prov16.obj $(DBIN)\thunk.obj $(DBIN)\pcore32.obj $(DBIN)\tail.obj
+DCOBJS = $(DBIN)\clhdr.obj $(DBIN)\cli16.obj $(DBIN)\clidc.obj $(DBIN)\thunk.obj $(DBIN)\down.obj $(DBIN)\ccore32.obj $(DBIN)\tail.obj
+DHDRS = $(DSRC)\idc.h $(DSRC)\drvinit.h $(DSRC)\client\client.h $(KIT)\ow32dk.h
+
+all: $(DRV) $(IFS) $(RDRV) $(SDRV) $(DPRV) $(DCLI) .SYMBOLIC
 
 $(DRV): $(OBJS)
 	$(LINK) @<<
@@ -328,6 +340,114 @@ $(SBIN)\core32.obj: $(SSRC)\core32.c $(SHDRS)
 	@if not exist $(SBIN) mkdir $(SBIN)
 	$(CC32) $(SCFLAGS32) -fo=$@ $(SSRC)\core32.c
 
+$(DPRV): $(DPOBJS)
+	$(LINK) @<<
+format os2 lx phys
+name $(DPRV)
+option mixed1632
+option nodefaultlibs
+option stack=0
+option quiet
+segment type CODE PRELOAD EXECUTEREAD SHARED
+segment type DATA PRELOAD SHARED
+import DOSWRITE DOSCALLS.138
+import DOSREAD DOSCALLS.137
+import DOSBEEP DOSCALLS.50
+import Dos32FlatCS DOSCALLS.369
+import Dos32FlatDS DOSCALLS.370
+import _KernSelToFlat KEE.66
+import KernSelToFlat KEE.66
+import KernThunkStackTo16 KEE.40
+import KernThunkStackTo32 KEE.41
+option map=$(DBIN)\ow32idcp.map
+option description '@#OS2World:0.18#@OW32DK IDC sample, provider'
+file $(DBIN)\prov.obj
+file $(DBIN)\prov16.obj
+file $(DBIN)\thunk.obj
+file $(DBIN)\pcore32.obj
+file $(DBIN)\tail.obj
+<<
+
+$(DCLI): $(DCOBJS)
+	$(LINK) @<<
+format os2 lx phys
+name $(DCLI)
+option mixed1632
+option nodefaultlibs
+option stack=0
+option quiet
+segment type CODE PRELOAD EXECUTEREAD SHARED
+segment type DATA PRELOAD SHARED
+import DOSWRITE DOSCALLS.138
+import DOSREAD DOSCALLS.137
+import DOSBEEP DOSCALLS.50
+import Dos32FlatCS DOSCALLS.369
+import Dos32FlatDS DOSCALLS.370
+import _KernSelToFlat KEE.66
+import KernSelToFlat KEE.66
+import KernThunkStackTo16 KEE.40
+import KernThunkStackTo32 KEE.41
+option map=$(DBIN)\ow32idcc.map
+option description '@#OS2World:0.18#@OW32DK IDC sample, client'
+file $(DBIN)\clhdr.obj
+file $(DBIN)\cli16.obj
+file $(DBIN)\clidc.obj
+file $(DBIN)\thunk.obj
+file $(DBIN)\down.obj
+file $(DBIN)\ccore32.obj
+file $(DBIN)\tail.obj
+<<
+
+$(DBIN)\prov.obj: $(DSRC)\provider\prov.asm
+	@if not exist bin mkdir bin
+	@if not exist $(DBIN) mkdir $(DBIN)
+	$(ASM) $(AFLAGS) -fo=$@ $(DSRC)\provider\prov.asm
+
+$(DBIN)\clhdr.obj: $(DSRC)\client\clhdr.asm
+	@if not exist bin mkdir bin
+	@if not exist $(DBIN) mkdir $(DBIN)
+	$(ASM) $(AFLAGS) -fo=$@ $(DSRC)\client\clhdr.asm
+
+$(DBIN)\clidc.obj: $(DSRC)\client\clidc.asm
+	@if not exist bin mkdir bin
+	@if not exist $(DBIN) mkdir $(DBIN)
+	$(ASM) $(AFLAGS) -fo=$@ $(DSRC)\client\clidc.asm
+
+$(DBIN)\tail.obj: $(DSRC)\tail.asm
+	@if not exist bin mkdir bin
+	@if not exist $(DBIN) mkdir $(DBIN)
+	$(ASM) $(AFLAGS) -fo=$@ $(DSRC)\tail.asm
+
+$(DBIN)\thunk.obj: $(KIT)\thunk.asm
+	@if not exist bin mkdir bin
+	@if not exist $(DBIN) mkdir $(DBIN)
+	$(ASM) $(AFLAGS) -fo=$@ $(KIT)\thunk.asm
+
+$(DBIN)\down.obj: $(KIT)\down.asm
+	@if not exist bin mkdir bin
+	@if not exist $(DBIN) mkdir $(DBIN)
+	$(ASM) $(AFLAGS) -fo=$@ $(KIT)\down.asm
+
+$(DBIN)\prov16.obj: $(DSRC)\provider\prov16.c $(DHDRS)
+	@if not exist bin mkdir bin
+	@if not exist $(DBIN) mkdir $(DBIN)
+	$(CC) $(DCFLAGS) -fo=$@ $(DSRC)\provider\prov16.c
+
+$(DBIN)\cli16.obj: $(DSRC)\client\cli16.c $(DHDRS)
+	@if not exist bin mkdir bin
+	@if not exist $(DBIN) mkdir $(DBIN)
+	$(CC) $(DCFLAGS) -fo=$@ $(DSRC)\client\cli16.c
+
+$(DBIN)\pcore32.obj: $(DSRC)\provider\pcore32.c $(DHDRS)
+	@if not exist bin mkdir bin
+	@if not exist $(DBIN) mkdir $(DBIN)
+	$(CC32) $(DCFLAGS32) -fo=$@ $(DSRC)\provider\pcore32.c
+
+$(DBIN)\ccore32.obj: $(DSRC)\client\ccore32.c $(DHDRS)
+	@if not exist bin mkdir bin
+	@if not exist $(DBIN) mkdir $(DBIN)
+	$(CC32) $(DCFLAGS32) -fo=$@ $(DSRC)\client\ccore32.c
+
 clean: .SYMBOLIC
 	@if exist bin\pdd\*.* del /q bin\pdd\*.* > nul
 	@if exist bin\pdd rmdir bin\pdd
@@ -337,4 +457,6 @@ clean: .SYMBOLIC
 	@if exist bin\ramdisk rmdir bin\ramdisk
 	@if exist bin\serial\*.* del /q bin\serial\*.* > nul
 	@if exist bin\serial rmdir bin\serial
+	@if exist bin\idc\*.* del /q bin\idc\*.* > nul
+	@if exist bin\idc rmdir bin\idc
 	@if exist bin rmdir bin

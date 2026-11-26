@@ -16,11 +16,15 @@ if not exist bin\pdd\ow32pdd.sys goto missing_output
 if not exist bin\ifs\sample32.ifs goto missing_output
 if not exist bin\ramdisk\ow32ram.sys goto missing_output
 if not exist bin\serial\ow32ser.sys goto missing_output
-echo OK: bin\pdd\ow32pdd.sys bin\ifs\sample32.ifs bin\ramdisk\ow32ram.sys bin\serial\ow32ser.sys
+if not exist bin\idc\ow32idcp.sys goto missing_output
+if not exist bin\idc\ow32idcc.sys goto missing_output
+echo OK: bin\pdd\ow32pdd.sys bin\ifs\sample32.ifs bin\ramdisk\ow32ram.sys bin\serial\ow32ser.sys bin\idc\ow32idcp.sys bin\idc\ow32idcc.sys
 dir bin\pdd\ow32pdd.sys
 dir bin\ifs\sample32.ifs
 dir bin\ramdisk\ow32ram.sys
 dir bin\serial\ow32ser.sys
+dir bin\idc\ow32idcp.sys
+dir bin\idc\ow32idcc.sys
 echo Build log: compile.log
 exit 0
 

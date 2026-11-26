@@ -7,6 +7,7 @@ third-party driver kit is included, linked or needed to build it.
 
 | File | Start |
 |---|---|
+| `samples\idc\drvinit.h`, the headers `prov.asm` and `clhdr.asm`, `tail.asm` | the other samples and `NDISWDG` (BSD 3-clause) |
 | `samples\ramdisk\src\hdr.asm`, `tail.asm`, the message and parameter code in `ram16.c` | the character device sample and `NDISWDG` (BSD 3-clause) |
 | `samples\pdd\src\hdr.asm`, `tail.asm` | `hdr.asm` and `tail.asm` of `DEV-SAMPLE-DRV-NET-NDISWDG` (BSD 3-clause, Martin Iturbide) |
 | message and parameter code and the INIT request layout in `samples\pdd\src\pdd16.c` | `init.c` and `ndis.h` of the same project |
@@ -29,6 +30,7 @@ third-party driver kit is included, linked or needed to build it.
 | OS/2 Physical Device Driver Reference (the text of the documentation in the IBM DDK 2004) | documentation | block device drivers: the header, the `INIT`, media check, build BPB and read/write request packets, the device parameters IOCtl. Only the documentation was read; no DDK source code or header file was used. |
 | OS/2 Physical Device Driver Reference (documentation text of the IBM DDK 2004) and the DevHelp wrapper header of our audio driver sample (`wdevhelp.h`) | documentation / see that sample | the rules and numbers of `SetIRQ` (1Bh), `UnSetIRQ` (1Ch), `EOI` (31h) and the interrupt handler convention; facts only |
 | 16550 UART data sheet (public) | documentation | the UART registers |
+| OS/2 Physical Device Driver Reference (documentation text of the IBM DDK 2004) | documentation | inter-device-driver communication: the header bit and entry offset, `AttachDD` and its table; facts only |
 | `kee.h` and the `VMDHA_*` values in `DEVHLP32.H` of the LXAPI32 kit | `kee.h`: released to the public domain (its own header) | signatures of `KernVMAlloc`, the spinlock and mutex functions, the lock types, the memory flag values; the note that the lock "free" functions do nothing. The declarations in `ow32dk.h` are written for the kit. |
 | link makefiles (`tools\*.drv`) of `DRV-NET-Multimac`, seen shortly before the kit was started, while checking whether those drivers are 32-bit | GPL | they confirm that a mixed 16/32-bit device driver is linked as `format os2 lx phys` with `option mixed1632`, which the exFAT and sample file systems already used; no code was copied |
 

@@ -29,6 +29,7 @@ A driver built with it is one mixed module: a thin 16-bit part, because the kern
 | [`samples\pdd\`](samples/pdd/README.md) | `OW32PDD.SYS`, a character device (`OW32DK$`) whose read, write and two control requests are done by the 32-bit core |
 | [`samples\ramdisk\`](samples/ramdisk/README.md) | `OW32RAM.SYS`, a RAM disk: a block device driver with an 8 MB FAT disk held by the 32-bit core |
 | [`samples\serial\`](samples/serial/README.md) | `OW32SER.SYS`, a test driver for the COM1 UART with a real hardware interrupt handled by the 32-bit core |
+| [`samples\idc\`](samples/idc/README.md) | `OW32IDCP.SYS` and `OW32IDCC.SYS`: driver-to-driver calls (`AttachDD`), also between the two 32-bit cores |
 | [`samples\ifs\`](samples/ifs/README.md) | `SAMPLE32.IFS`, a file system with a 32-bit core that serves a 6000 MB file: 64-bit seeks, reads and writes over 4 GB, directory and information calls |
 | `doc\` | architecture and rules, provenance, changes |
 

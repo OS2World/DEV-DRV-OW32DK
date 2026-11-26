@@ -145,6 +145,19 @@ back to exactly the same SS:ESP, returns to 16-bit code and restores the flags.
 - Tested with one non-shared ISA interrupt on a one-processor VM. Shared interrupts, level-triggered PCI interrupts,
   `RegisterStackUsage`, and several processors are untested.
 
+## Driver-to-driver calls (IDC)
+
+`samples\idc` shows both sides (OS/2 Physical Device Driver Reference):
+
+- The provider sets header attribute bit 14 and puts the offset of its IDC entry in the header.
+- The client calls DevHelp `AttachDD` (2Ah: BX offset of the provider's device name, DI offset of a 12-byte table;
+  carry if not found or no IDC entry). The table holds the entry's offset and code selector and the provider's data
+  selector (offsets 6, 8, 10). Attach on first use, then the order of loading does not matter.
+- The calling convention is the drivers' own (the sample's is in `samples\idc\idc.h`). The caller must load DS with
+  the provider's data selector, and the entry must keep the registers it promises to keep.
+- A 32-bit core can reach another driver's core through `ow32_call16` and an IDC call; the second `CALL32` runs nested
+  inside the first. That worked on the VM.
+
 ## Memory and locks
 
 The core calls the kernel's 32-bit services (KEE) directly; `kit\ow32dk.h` declares them and the link imports them

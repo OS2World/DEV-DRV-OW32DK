@@ -1,3 +1,9 @@
+# Unreleased
+
+- New sample `samples\idc`: driver-to-driver calls with DevHelp `AttachDD` (2Ah). A provider with an IDC entry and a
+  client that calls it from 16-bit code and, nested, from its own 32-bit core. On the VM: `AttachDD` of a missing
+  driver refused, correct results on both paths, 3000 mixed rounds (more than 9000 calls into the provider).
+
 # Release 0.17 (2026-11-25)
 
 Tested in the same VM (one virtual CPU), with all four sample drivers loaded at once. Not tested on real hardware.
