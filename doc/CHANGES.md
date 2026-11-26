@@ -1,4 +1,8 @@
-# Unreleased
+# Release 0.20 (2026-11-26)
+
+Tested on the VM (one virtual processor) with all eight sample drivers loaded (the USB sample without its dongle: no
+USB transfer was repeated), and on a computer with four logical processors with the character device and the waiting and
+notification samples only.
 
 - New sample `samples\notify`: `OW32NTF.SYS` with `ntftest.exe`. Reads that wait (`ProcBlock`) until the timer
   handler wakes them (`ProcRun`), with a time limit and a clean end when the program is killed; and notification

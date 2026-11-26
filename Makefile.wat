@@ -97,7 +97,7 @@ option nodefaultlibs
 option stack=0
 option quiet
 option map=$(BIN)\ow32pdd.map
-option description '@#OS2World:0.19#@OW32DK sample device driver with a 32-bit core'
+option description '@#OS2World:0.20#@OW32DK sample device driver with a 32-bit core'
 segment type CODE PRELOAD EXECUTEREAD SHARED
 segment type DATA PRELOAD SHARED
 import DOSWRITE DOSCALLS.138
@@ -190,7 +190,7 @@ option nodefaultlibs
 option stack=0
 option quiet
 option map=$(IBIN)\sample32.map
-option description '@#OS2World:0.19#@OW32DK sample file system with a 32-bit core'
+option description '@#OS2World:0.20#@OW32DK sample file system with a 32-bit core'
 segment type CODE PRELOAD EXECUTEREAD SHARED
 segment type DATA PRELOAD SHARED
 import DOSWRITE DOSCALLS.138
@@ -239,7 +239,7 @@ option nodefaultlibs
 option stack=0
 option quiet
 option map=$(RBIN)\ow32ram.map
-option description '@#OS2World:0.19#@OW32DK sample RAM disk with a 32-bit core'
+option description '@#OS2World:0.20#@OW32DK sample RAM disk with a 32-bit core'
 segment type CODE PRELOAD EXECUTEREAD SHARED
 segment type DATA PRELOAD SHARED
 import DOSWRITE DOSCALLS.138
@@ -300,7 +300,7 @@ option nodefaultlibs
 option stack=0
 option quiet
 option map=$(SBIN)\ow32ser.map
-option description '@#OS2World:0.19#@OW32DK sample serial port driver with a 32-bit core'
+option description '@#OS2World:0.20#@OW32DK sample serial port driver with a 32-bit core'
 segment type CODE PRELOAD EXECUTEREAD SHARED
 segment type DATA PRELOAD SHARED
 import DOSWRITE DOSCALLS.138
@@ -381,7 +381,7 @@ import KernSelToFlat KEE.66
 import KernThunkStackTo16 KEE.40
 import KernThunkStackTo32 KEE.41
 option map=$(DBIN)\ow32idcp.map
-option description '@#OS2World:0.19#@OW32DK IDC sample, provider'
+option description '@#OS2World:0.20#@OW32DK IDC sample, provider'
 file $(DBIN)\prov.obj
 file $(DBIN)\prov16.obj
 file $(DBIN)\thunk.obj
@@ -409,7 +409,7 @@ import KernSelToFlat KEE.66
 import KernThunkStackTo16 KEE.40
 import KernThunkStackTo32 KEE.41
 option map=$(DBIN)\ow32idcc.map
-option description '@#OS2World:0.19#@OW32DK IDC sample, client'
+option description '@#OS2World:0.20#@OW32DK IDC sample, client'
 file $(DBIN)\clhdr.obj
 file $(DBIN)\cli16.obj
 file $(DBIN)\clidc.obj
@@ -478,7 +478,7 @@ option nodefaultlibs
 option stack=0
 option quiet
 option map=$(UBIN)\ow32usb.map
-option description '@#OS2World:0.19#@OW32DK USB client sample with a 32-bit core'
+option description '@#OS2World:0.20#@OW32DK USB client sample with a 32-bit core'
 segment type CODE PRELOAD EXECUTEREAD SHARED
 segment type DATA PRELOAD SHARED
 import DOSWRITE DOSCALLS.138

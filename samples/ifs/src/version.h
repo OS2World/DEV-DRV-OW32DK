@@ -7,7 +7,7 @@
 #define SAMPLEIFS32_VERSION_H_INCLUDED
 
 #define SAMPLE_NAME     "SAMPLE32"
-#define SAMPLE_VERSION  "0.19"
+#define SAMPLE_VERSION  "0.20"
 #define SAMPLE_BANNER   "Version " SAMPLE_VERSION " (built " __DATE__ ")"
 
 #endif
