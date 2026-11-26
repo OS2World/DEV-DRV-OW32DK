@@ -7,6 +7,7 @@ third-party driver kit is included, linked or needed to build it.
 
 | File | Start |
 |---|---|
+| `samples\ramdisk\src\hdr.asm`, `tail.asm`, the message and parameter code in `ram16.c` | the character device sample and `NDISWDG` (BSD 3-clause) |
 | `samples\pdd\src\hdr.asm`, `tail.asm` | `hdr.asm` and `tail.asm` of `DEV-SAMPLE-DRV-NET-NDISWDG` (BSD 3-clause, Martin Iturbide) |
 | message and parameter code and the INIT request layout in `samples\pdd\src\pdd16.c` | `init.c` and `ndis.h` of the same project |
 | `kit\thunk.asm` | the thunk written for the file system sample (this project's authors) |
@@ -25,6 +26,7 @@ third-party driver kit is included, linked or needed to build it.
 | `DEVHLP32.H` of the LXAPI32 kit and the DevHelp wrapper header of our audio driver sample (`wdevhelp.h`); the OS/2 Physical Device Driver Reference | GPL / see that sample; documentation | the numbers and register interface of DevHelp `SetTimer` (1Dh) and `ResetTimer` (1Eh): the handler offset in AX; facts only |
 | PCI Local Bus and AHCI / xHCI specifications (public) | documentation | configuration mechanism #1, the header layout and BAR types, the fixed capability and version registers |
 | `lxmemory.c` of the LXAPI32 kit | GPL (the LXAPI32 kit) | that a VMAlloc with the `PHYS` flag takes the physical address through the address argument; fact only |
+| OS/2 Physical Device Driver Reference (the text of the documentation in the IBM DDK 2004) | documentation | block device drivers: the header, the `INIT`, media check, build BPB and read/write request packets, the device parameters IOCtl. Only the documentation was read; no DDK source code or header file was used. |
 | `kee.h` and the `VMDHA_*` values in `DEVHLP32.H` of the LXAPI32 kit | `kee.h`: released to the public domain (its own header) | signatures of `KernVMAlloc`, the spinlock and mutex functions, the lock types, the memory flag values; the note that the lock "free" functions do nothing. The declarations in `ow32dk.h` are written for the kit. |
 | link makefiles (`tools\*.drv`) of `DRV-NET-Multimac`, seen shortly before the kit was started, while checking whether those drivers are 32-bit | GPL | they confirm that a mixed 16/32-bit device driver is linked as `format os2 lx phys` with `option mixed1632`, which the exFAT and sample file systems already used; no code was copied |
 

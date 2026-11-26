@@ -100,6 +100,21 @@ back to exactly the same SS:ESP, returns to 16-bit code and restores the flags.
 - Tested with a DevHelp timer handler (`SetTimer`, function 1Dh) only. A hardware interrupt (`SetIRQ`, with `EOI` and
   shared lines) is untested.
 
+## Block device drivers
+
+`samples\ramdisk` shows the block device form (OS/2 Physical Device Driver Reference):
+
+- The header has bit 15 clear and holds the number of units instead of a name. The sample uses attributes `2180h`:
+  the BPB decides the media (bit 13) and the header has a capability strip (level 3).
+- `INIT` returns the number of units and a far pointer to an array of near pointers to their BPBs; its packet gives
+  the drive number of the first unit. The BPB array and BPB must stay valid after startup.
+- Read and write give a physical address, a sector number and a sector count. Map it with `PhysToVirt`
+  (`kit\physvirt.asm`) in windows below 64 KB (the sample uses 32 KB).
+- The file system asks for the device parameters with the generic IOCtl, category `08h`, function `63h`. Its data
+  pointer is used directly in 16-bit code (the sample makes no `VerifyAccess` call).
+- A device's own generic IOCtl category (here `A6h`) reaches the driver through a DASD handle of its drive.
+- Allocate large memory on the first request: `INIT` runs in ring 3.
+
 ## PCI and device registers
 
 - **Configuration space:** `kit\ow32pci.h` reads it from the core with configuration mechanism #1 (ports `0xCF8` and

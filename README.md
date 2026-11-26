@@ -22,10 +22,12 @@ A driver built with it is one mixed module: a thin 16-bit part, because the kern
 |---|---|
 | `kit\thunk.asm` | `CALL32`: from 16-bit ring 0 code into the 32-bit core and back |
 | `kit\down.asm` | `ow32_call16`: from the core down into 16-bit code (for DevHelp calls) and back |
+| `kit\physvirt.asm` | DevHelp `PhysToVirt` for the 16-bit part |
 | `kit\ow32pci.h` | I/O ports and reading PCI configuration space from the core |
 | `kit\intr.asm` | `CALL32I`: from an interrupt-time handler into the core, on a private stack |
 | `kit\ow32dk.h` | the call record, `CALL32` for the 16-bit side, the entry of the core and the kernel (KEE) services for the 32-bit side: user memory, kernel memory, spinlocks and mutexes |
 | [`samples\pdd\`](samples/pdd/README.md) | `OW32PDD.SYS`, a character device (`OW32DK$`) whose read, write and two control requests are done by the 32-bit core |
+| [`samples\ramdisk\`](samples/ramdisk/README.md) | `OW32RAM.SYS`, a RAM disk: a block device driver with an 8 MB FAT disk held by the 32-bit core |
 | [`samples\ifs\`](samples/ifs/README.md) | `SAMPLE32.IFS`, a file system with a 32-bit core that serves a 6000 MB file: 64-bit seeks, reads and writes over 4 GB, directory and information calls |
 | `doc\` | architecture and rules, provenance, changes |
 
@@ -63,8 +65,8 @@ From the project root on ArcaOS:
 compile_wat.cmd
 ```
 
-It sets the Watcom environment, runs `wmake -f Makefile.wat`, builds both samples (`bin\pdd\ow32pdd.sys` and
-`bin\ifs\sample32.ifs`), prints `OK:` with their sizes (or `FAILED:`) and writes `compile.log`.
+It sets the Watcom environment, runs `wmake -f Makefile.wat`, builds the samples (`bin\pdd\ow32pdd.sys`,
+`bin\ifs\sample32.ifs` and `bin\ramdisk\ow32ram.sys`), prints `OK:` with their sizes (or `FAILED:`) and writes `compile.log`.
 `compile_wat.cmd clean` removes the build output.
 
 Installing, parameters and tests are described in each sample's README. Back up `CONFIG.SYS` before installing any of

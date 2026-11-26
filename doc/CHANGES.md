@@ -1,3 +1,10 @@
+# Unreleased
+
+- New sample `samples\ramdisk`: `OW32RAM.SYS`, an 8 MB FAT RAM disk (block device driver) with the disk owned by the
+  32-bit core. `ramtest.exe`: file system, device parameters, raw read, three rounds of writing and verifying about
+  5 MB, the driver's own counters against the data written, and `CHKDSK`. All passed on the VM.
+- `PhysToVirt` moved into the kit as `kit\physvirt.asm`, used by the character device and the RAM disk samples.
+
 # Release 0.15 (2026-11-25)
 
 Tested in the same VM (one virtual CPU), with both samples loaded at once. Not tested on real hardware.

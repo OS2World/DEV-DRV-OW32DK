@@ -2,6 +2,7 @@
 #
 # samples\pdd: OW32PDD.SYS, a character device driver with a 32-bit core.
 # samples\ifs: SAMPLE32.IFS, a file system with a 32-bit core (files over 4 GB).
+# samples\ramdisk: OW32RAM.SYS, a RAM disk block device driver with a 32-bit core.
 # One mixed 16/32-bit LX physical device driver: the 16-bit part (wcc, wasm), the 32-bit core (wcc386) and the
 # thunk between them (wasm).
 
@@ -21,7 +22,7 @@ CFLAGS32 = -i=$(SRC) -i=$(KIT) -bt=os2 -3 -mf -ecc -s -zl -zc -zq -nt=_TEXT32 -n
 AFLAGS = -zq
 
 # hdr.obj must be first (device header at offset 0); tail.obj ends the resident 16-bit part.
-OBJS = $(BIN)\hdr.obj $(BIN)\pdd16.obj $(BIN)\devhlp.obj $(BIN)\thunk.obj $(BIN)\down.obj $(BIN)\intr.obj $(BIN)\timer.obj $(BIN)\core32.obj $(BIN)\tail.obj
+OBJS = $(BIN)\hdr.obj $(BIN)\pdd16.obj $(BIN)\devhlp.obj $(BIN)\thunk.obj $(BIN)\down.obj $(BIN)\physvirt.obj $(BIN)\intr.obj $(BIN)\timer.obj $(BIN)\core32.obj $(BIN)\tail.obj
 
 HDRS = $(SRC)\pdd.h $(SRC)\version.h $(KIT)\ow32dk.h $(KIT)\ow32pci.h
 
@@ -34,7 +35,16 @@ ICFLAGS32 = -i=$(ISRC) -i=$(KIT) -bt=os2 -3 -mf -ecc -s -zl -zc -zq -nt=_TEXT32 
 IOBJS = $(IBIN)\sample.obj $(IBIN)\bootmsg.obj $(IBIN)\thunk.obj $(IBIN)\core32.obj
 IHDRS = $(ISRC)\ifs32.h $(ISRC)\fsd.h $(ISRC)\version.h $(ISRC)\bootmsg.h $(KIT)\ow32dk.h
 
-all: $(DRV) $(IFS) .SYMBOLIC
+# ---- samples\ramdisk ----------------------------------------------------------
+RSRC = samples\ramdisk\src
+RBIN = bin\ramdisk
+RDRV = $(RBIN)\ow32ram.sys
+RCFLAGS = -i=$(RSRC) -i=$(KIT) -bt=os2 -ms -2 -s -zu -zl -zp1 -zq -wx
+RCFLAGS32 = -i=$(RSRC) -i=$(KIT) -bt=os2 -3 -mf -ecc -s -zl -zc -zq -nt=_TEXT32 -nc=CODE -nd=C32 -wx
+ROBJS = $(RBIN)\hdr.obj $(RBIN)\ram16.obj $(RBIN)\physvirt.obj $(RBIN)\thunk.obj $(RBIN)\core32.obj $(RBIN)\tail.obj
+RHDRS = $(RSRC)\ramdisk.h $(RSRC)\version.h $(KIT)\ow32dk.h
+
+all: $(DRV) $(IFS) $(RDRV) .SYMBOLIC
 
 $(DRV): $(OBJS)
 	$(LINK) @<<
@@ -72,6 +82,7 @@ file $(BIN)\pdd16.obj
 file $(BIN)\devhlp.obj
 file $(BIN)\thunk.obj
 file $(BIN)\down.obj
+file $(BIN)\physvirt.obj
 file $(BIN)\intr.obj
 file $(BIN)\timer.obj
 file $(BIN)\core32.obj
@@ -102,6 +113,11 @@ $(BIN)\down.obj: $(KIT)\down.asm
 	@if not exist bin mkdir bin
 	@if not exist $(BIN) mkdir $(BIN)
 	$(ASM) $(AFLAGS) -fo=$@ $(KIT)\down.asm
+
+$(BIN)\physvirt.obj: $(KIT)\physvirt.asm
+	@if not exist bin mkdir bin
+	@if not exist $(BIN) mkdir $(BIN)
+	$(ASM) $(AFLAGS) -fo=$@ $(KIT)\physvirt.asm
 
 $(BIN)\intr.obj: $(KIT)\intr.asm
 	@if not exist bin mkdir bin
@@ -172,9 +188,71 @@ $(IBIN)\core32.obj: $(ISRC)\core32.c $(IHDRS)
 	@if not exist $(IBIN) mkdir $(IBIN)
 	$(CC32) $(ICFLAGS32) -fo=$@ $(ISRC)\core32.c
 
+$(RDRV): $(ROBJS)
+	$(LINK) @<<
+format os2 lx phys
+name $(RDRV)
+option mixed1632
+option nodefaultlibs
+option stack=0
+option quiet
+option map=$(RBIN)\ow32ram.map
+option description '@#OS2World:0.16#@OW32DK sample RAM disk with a 32-bit core'
+segment type CODE PRELOAD EXECUTEREAD SHARED
+segment type DATA PRELOAD SHARED
+import DOSWRITE DOSCALLS.138
+import DOSREAD DOSCALLS.137
+import DOSBEEP DOSCALLS.50
+import Dos32FlatCS DOSCALLS.369
+import Dos32FlatDS DOSCALLS.370
+import _KernVMAlloc KEE.60
+import _KernSelToFlat KEE.66
+import KernSelToFlat KEE.66
+import KernThunkStackTo16 KEE.40
+import KernThunkStackTo32 KEE.41
+file $(RBIN)\hdr.obj
+file $(RBIN)\ram16.obj
+file $(RBIN)\physvirt.obj
+file $(RBIN)\thunk.obj
+file $(RBIN)\core32.obj
+file $(RBIN)\tail.obj
+<<
+
+$(RBIN)\hdr.obj: $(RSRC)\hdr.asm
+	@if not exist bin mkdir bin
+	@if not exist $(RBIN) mkdir $(RBIN)
+	$(ASM) $(AFLAGS) -fo=$@ $(RSRC)\hdr.asm
+
+$(RBIN)\tail.obj: $(RSRC)\tail.asm
+	@if not exist bin mkdir bin
+	@if not exist $(RBIN) mkdir $(RBIN)
+	$(ASM) $(AFLAGS) -fo=$@ $(RSRC)\tail.asm
+
+$(RBIN)\physvirt.obj: $(KIT)\physvirt.asm
+	@if not exist bin mkdir bin
+	@if not exist $(RBIN) mkdir $(RBIN)
+	$(ASM) $(AFLAGS) -fo=$@ $(KIT)\physvirt.asm
+
+$(RBIN)\thunk.obj: $(KIT)\thunk.asm
+	@if not exist bin mkdir bin
+	@if not exist $(RBIN) mkdir $(RBIN)
+	$(ASM) $(AFLAGS) -fo=$@ $(KIT)\thunk.asm
+
+$(RBIN)\ram16.obj: $(RSRC)\ram16.c $(RHDRS)
+	@if not exist bin mkdir bin
+	@if not exist $(RBIN) mkdir $(RBIN)
+	$(CC) $(RCFLAGS) -fo=$@ $(RSRC)\ram16.c
+
+$(RBIN)\core32.obj: $(RSRC)\core32.c $(RHDRS)
+	@if not exist bin mkdir bin
+	@if not exist $(RBIN) mkdir $(RBIN)
+	$(CC32) $(RCFLAGS32) -fo=$@ $(RSRC)\core32.c
+
 clean: .SYMBOLIC
 	@if exist bin\pdd\*.* del /q bin\pdd\*.* > nul
 	@if exist bin\pdd rmdir bin\pdd
 	@if exist bin\ifs\*.* del /q bin\ifs\*.* > nul
 	@if exist bin\ifs rmdir bin\ifs
+	@if exist bin\ramdisk\*.* del /q bin\ramdisk\*.* > nul
+	@if exist bin\ramdisk rmdir bin\ramdisk
 	@if exist bin rmdir bin
