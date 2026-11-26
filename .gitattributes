@@ -1,0 +1,2 @@
+# OS/2 command files need CR LF line ends, also in downloads and on other systems
+*.cmd text eol=crlf

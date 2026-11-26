@@ -1,4 +1,7 @@
-# Unreleased
+# Release 0.18 (2026-11-26)
+
+Tested in the same VM (one virtual CPU), with all seven sample drivers loaded at once. Not tested on real hardware (the
+USB dongle was a real one, passed through to the VM).
 
 - New sample `samples\usb`: `OW32USB.SYS`, a USB client driver (a class driver of the OS/2 USB system) with
   `usbtest.exe`. On the VM, with a real USB dongle passed through: registration at "initialization complete" and by

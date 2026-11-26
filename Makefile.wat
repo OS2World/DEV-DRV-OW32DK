@@ -87,7 +87,7 @@ option nodefaultlibs
 option stack=0
 option quiet
 option map=$(BIN)\ow32pdd.map
-option description '@#OS2World:0.17#@OW32DK sample device driver with a 32-bit core'
+option description '@#OS2World:0.18#@OW32DK sample device driver with a 32-bit core'
 segment type CODE PRELOAD EXECUTEREAD SHARED
 segment type DATA PRELOAD SHARED
 import DOSWRITE DOSCALLS.138
@@ -180,7 +180,7 @@ option nodefaultlibs
 option stack=0
 option quiet
 option map=$(IBIN)\sample32.map
-option description '@#OS2World:0.17#@OW32DK sample file system with a 32-bit core'
+option description '@#OS2World:0.18#@OW32DK sample file system with a 32-bit core'
 segment type CODE PRELOAD EXECUTEREAD SHARED
 segment type DATA PRELOAD SHARED
 import DOSWRITE DOSCALLS.138
@@ -229,7 +229,7 @@ option nodefaultlibs
 option stack=0
 option quiet
 option map=$(RBIN)\ow32ram.map
-option description '@#OS2World:0.17#@OW32DK sample RAM disk with a 32-bit core'
+option description '@#OS2World:0.18#@OW32DK sample RAM disk with a 32-bit core'
 segment type CODE PRELOAD EXECUTEREAD SHARED
 segment type DATA PRELOAD SHARED
 import DOSWRITE DOSCALLS.138
@@ -289,7 +289,7 @@ option nodefaultlibs
 option stack=0
 option quiet
 option map=$(SBIN)\ow32ser.map
-option description '@#OS2World:0.17#@OW32DK sample serial port driver with a 32-bit core'
+option description '@#OS2World:0.18#@OW32DK sample serial port driver with a 32-bit core'
 segment type CODE PRELOAD EXECUTEREAD SHARED
 segment type DATA PRELOAD SHARED
 import DOSWRITE DOSCALLS.138
