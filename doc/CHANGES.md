@@ -1,4 +1,6 @@
-# Unreleased
+# Release 0.15 (2026-11-25)
+
+Tested in the same VM (one virtual CPU), with both samples loaded at once. Not tested on real hardware.
 
 - `kit\ow32pci.h`: I/O ports (`ow32_inl`, `ow32_outl`) and reading PCI configuration space (mechanism #1) from the
   core. `OW32_VMA_PHYS`: map device registers with `KernVMAlloc`.
