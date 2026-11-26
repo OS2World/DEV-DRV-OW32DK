@@ -30,6 +30,7 @@ A driver built with it is one mixed module: a thin 16-bit part, because the kern
 | [`samples\ramdisk\`](samples/ramdisk/README.md) | `OW32RAM.SYS`, a RAM disk: a block device driver with an 8 MB FAT disk held by the 32-bit core |
 | [`samples\serial\`](samples/serial/README.md) | `OW32SER.SYS`, a test driver for the COM1 UART with a real hardware interrupt handled by the 32-bit core |
 | [`samples\idc\`](samples/idc/README.md) | `OW32IDCP.SYS` and `OW32IDCC.SYS`: driver-to-driver calls (`AttachDD`), also between the two 32-bit cores |
+| [`samples\notify\`](samples/notify/README.md) | `OW32NTF.SYS`: reads that wait until an interrupt wakes them (`ProcBlock`, `ProcRun`), and notification through the program's event semaphore (a context hook posts it) |
 | [`samples\usb\`](samples/usb/README.md) | `OW32USB.SYS`, a USB client driver: registers with the USB system, follows one device and reads its descriptor; the 32-bit core decodes it |
 | [`samples\ifs\`](samples/ifs/README.md) | `SAMPLE32.IFS`, a file system with a 32-bit core that serves a 6000 MB file: 64-bit seeks, reads and writes over 4 GB, directory and information calls |
 | `doc\` | architecture and rules, provenance, changes |
@@ -78,8 +79,9 @@ them: a bad driver can stop the boot (reset, Alt+F1, copy the backup over `C:\CO
 ## What the kit does not do yet
 
 - **Most kernel driver services (DevHlp) from 32-bit code.** The core can call 16-bit code (`kit\down.asm`);
-  DevHelp `VirtToLin` and a waiting `ProcBlock` (also with several requests waiting) work that way. Calls at
-  interrupt time and the other services are untested.
+  DevHelp `VirtToLin` and a waiting `ProcBlock` (also with several requests waiting) work that way. At interrupt
+  time the samples call `ProcRun` and `ArmCtxHook` from 16-bit code; calling down from the core at interrupt time is
+  not possible with this kit. Most other services are untried.
 - **Spinlock contention.** The mutex has been tested with requests competing for it; the spinlock never was.
 - **Most hardware features.** One non-shared ISA interrupt works (`samples\serial`), PCI configuration space and
   device registers can be read (`kit\ow32pci.h`, `KernVMAlloc` with `OW32_VMA_PHYS`); shared and PCI interrupts,

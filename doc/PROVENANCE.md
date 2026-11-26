@@ -8,6 +8,7 @@ third-party driver kit is included, linked or needed to build it.
 | File | Start |
 |---|---|
 | `samples\idc\drvinit.h`, the headers `prov.asm` and `clhdr.asm`, `tail.asm` | the other samples and `NDISWDG` (BSD 3-clause) |
+| `samples\notify\src\hdr.asm`, `drvinit.h`, `tail.asm` | the other samples (BSD 3-clause) |
 | `samples\usb\src\drvinit.h`, `tail.asm` | the same files of the IDC sample |
 | `samples\ramdisk\src\hdr.asm`, `tail.asm`, the message and parameter code in `ram16.c` | the character device sample and `NDISWDG` (BSD 3-clause) |
 | `samples\pdd\src\hdr.asm`, `tail.asm` | `hdr.asm` and `tail.asm` of `DEV-SAMPLE-DRV-NET-NDISWDG` (BSD 3-clause, Martin Iturbide) |
@@ -32,6 +33,7 @@ third-party driver kit is included, linked or needed to build it.
 | OS/2 Physical Device Driver Reference (documentation text of the IBM DDK 2004) and the DevHelp wrapper header of our audio driver sample (`wdevhelp.h`) | documentation / see that sample | the rules and numbers of `SetIRQ` (1Bh), `UnSetIRQ` (1Ch), `EOI` (31h) and the interrupt handler convention; facts only |
 | OS/2 Physical Device Driver Reference (documentation text of the IBM DDK 2004) | documentation | the register interface of DevHelp `ProcBlock` (function 4), used by the probes; facts only |
 | Intel and AMD instruction set manuals (public) | documentation | `LOCK XADD`, `LOCK CMPXCHG`, `CPUID` and `PAUSE` in the probes |
+| OS/2 Physical Device Driver Reference (documentation text of the IBM DDK 2004) | documentation | `ProcBlock`, `ProcRun`, `OpenEventSem`, `PostEventSem`, `CloseEventSem`, `AllocateCtxHook`, `ArmCtxHook`: numbers, registers, rules and the table of the contexts each may be called in; the open and close request; the status "character I/O interrupted". That the context hook handler is called far was found by experiment. Facts only. |
 | 16550 UART data sheet (public) | documentation | the UART registers |
 | OS/2 Physical Device Driver Reference (documentation text of the IBM DDK 2004) | documentation | inter-device-driver communication: the header bit and entry offset, `AttachDD` and its table; facts only |
 | IBM "Basic USB Device Driver Stack for OS/2 Warp - Programmer's Reference" 1.1 (a document in the IBM DDK 2004 download; it states no license of its own) | documentation | the IDC categories, functions and status values, the registration, accept or reject, detach, completion and transfer request calls and the field tables of their structures; facts only. The USB header files and sources of the DDK were not read; the structures in the sample are written from the tables. |

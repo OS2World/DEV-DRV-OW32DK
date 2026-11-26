@@ -1,5 +1,9 @@
 # Unreleased
 
+- New sample `samples\notify`: `OW32NTF.SYS` with `ntftest.exe`. Reads that wait (`ProcBlock`) until the timer
+  handler wakes them (`ProcRun`), with a time limit and a clean end when the program is killed; and notification
+  through the program's shared event semaphore, posted from a context hook. Tested on the VM only (one processor):
+  five runs in a row, with the other seven sample drivers loaded.
 - `kit\intr.asm`: a lock now guards the interrupt stack, so that two processors cannot use it at once. It needs
   `OW32_INTERRUPT_STACK` from the current `ow32dk.h` (it also defines the lock and a counter of waits).
 - First interrupt-time calls on a real computer (four logical processors): the timer test passed. A new stage in

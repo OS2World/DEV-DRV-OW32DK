@@ -143,6 +143,19 @@ run while another processor was inside the driver; so it looks as if the system 
 observation about this driver and this computer, not a guarantee, and a hardware interrupt was not tried there. It
 also means that **the spinning path of the lock has never run.**
 
+## Waiting for something and telling a program
+
+`samples\notify` shows both usual ways; its README has the details.
+
+- **Wait in the driver** with `ProcBlock` and wake with `ProcRun` (allowed at interrupt time). Check the condition with
+  interrupts off, wait in a loop, check again after every wake-up, return at once when the wait is interrupted, and
+  give each wait a time limit, because interrupts off does not hold back another processor.
+- **Post a semaphore** from a context hook (`AllocateCtxHook` at `INIT`, `ArmCtxHook` in the interrupt handler):
+  `PostEventSem` is not allowed at interrupt time. The hook handler is called far.
+- These calls are made from 16-bit code. The core only keeps the data: with `CALL32I` at interrupt time and `CALL32`
+  at task time.
+- While one read waits, other requests enter the driver ("Several requests at once").
+
 ## Block device drivers
 
 `samples\ramdisk` shows the block device form (OS/2 Physical Device Driver Reference):

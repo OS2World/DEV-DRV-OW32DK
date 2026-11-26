@@ -6,6 +6,7 @@
 # samples\idc: OW32IDCP.SYS and OW32IDCC.SYS, driver-to-driver calls (AttachDD).
 # samples\serial: OW32SER.SYS, a serial port test driver using hardware interrupts, with a 32-bit core.
 # samples\usb: OW32USB.SYS, a USB client driver (a class driver of the USB system), with a 32-bit core.
+# samples\notify: OW32NTF.SYS, waiting reads and event semaphore notification driven by an interrupt.
 # One mixed 16/32-bit LX physical device driver: the 16-bit part (wcc, wasm), the 32-bit core (wcc386) and the
 # thunk between them (wasm).
 
@@ -76,7 +77,16 @@ UCFLAGS32 = -i=$(USRC) -i=$(KIT) -bt=os2 -3 -mf -ecc -s -zl -zc -zq -nt=_TEXT32 
 UOBJS = $(UBIN)\hdr.obj $(UBIN)\usb16.obj $(UBIN)\thunk.obj $(UBIN)\core32.obj $(UBIN)\tail.obj
 UHDRS = $(USRC)\usb.h $(USRC)\drvinit.h $(KIT)\ow32dk.h
 
-all: $(DRV) $(IFS) $(RDRV) $(SDRV) $(DPRV) $(DCLI) $(UDRV) .SYMBOLIC
+# ---- samples\notify -------------------------------------------------------------
+NSRC = samples\notify\src
+NBIN = bin\notify
+NDRV = $(NBIN)\ow32ntf.sys
+NCFLAGS = -i=$(NSRC) -i=$(KIT) -bt=os2 -ms -3 -s -zu -zl -zp1 -zq -wx
+NCFLAGS32 = -i=$(NSRC) -i=$(KIT) -bt=os2 -3 -mf -ecc -s -zl -zc -zq -nt=_TEXT32 -nc=CODE -nd=C32 -wx
+NOBJS = $(NBIN)\hdr.obj $(NBIN)\ntf16.obj $(NBIN)\evt.obj $(NBIN)\physvirt.obj $(NBIN)\thunk.obj $(NBIN)\intr.obj $(NBIN)\core32.obj $(NBIN)\tail.obj
+NHDRS = $(NSRC)\ntf.h $(NSRC)\drvinit.h $(KIT)\ow32dk.h
+
+all: $(DRV) $(IFS) $(RDRV) $(SDRV) $(DPRV) $(DCLI) $(UDRV) $(NDRV) .SYMBOLIC
 
 $(DRV): $(OBJS)
 	$(LINK) @<<
@@ -513,6 +523,80 @@ $(UBIN)\core32.obj: $(USRC)\core32.c $(UHDRS)
 	@if not exist $(UBIN) mkdir $(UBIN)
 	$(CC32) $(UCFLAGS32) -fo=$@ $(USRC)\core32.c
 
+$(NDRV): $(NOBJS)
+	$(LINK) @<<
+format os2 lx phys
+name $(NDRV)
+option mixed1632
+option nodefaultlibs
+option stack=0
+option quiet
+option map=$(NBIN)\ow32ntf.map
+option description '@#OS2World:0.20#@OW32DK waiting and notification sample'
+segment type CODE PRELOAD EXECUTEREAD SHARED
+segment type DATA PRELOAD SHARED
+import DOSWRITE DOSCALLS.138
+import DOSREAD DOSCALLS.137
+import DOSBEEP DOSCALLS.50
+import Dos32FlatCS DOSCALLS.369
+import Dos32FlatDS DOSCALLS.370
+import _KernSelToFlat KEE.66
+import KernSelToFlat KEE.66
+import KernThunkStackTo16 KEE.40
+import KernThunkStackTo32 KEE.41
+import _KernAllocSpinLock KEE.10
+import _KernAcquireSpinLock KEE.12
+import _KernReleaseSpinLock KEE.13
+file $(NBIN)\hdr.obj
+file $(NBIN)\ntf16.obj
+file $(NBIN)\evt.obj
+file $(NBIN)\physvirt.obj
+file $(NBIN)\thunk.obj
+file $(NBIN)\intr.obj
+file $(NBIN)\core32.obj
+file $(NBIN)\tail.obj
+<<
+
+$(NBIN)\hdr.obj: $(NSRC)\hdr.asm
+	@if not exist bin mkdir bin
+	@if not exist $(NBIN) mkdir $(NBIN)
+	$(ASM) $(AFLAGS) -fo=$@ $(NSRC)\hdr.asm
+
+$(NBIN)\evt.obj: $(NSRC)\evt.asm
+	@if not exist bin mkdir bin
+	@if not exist $(NBIN) mkdir $(NBIN)
+	$(ASM) $(AFLAGS) -fo=$@ $(NSRC)\evt.asm
+
+$(NBIN)\tail.obj: $(NSRC)\tail.asm
+	@if not exist bin mkdir bin
+	@if not exist $(NBIN) mkdir $(NBIN)
+	$(ASM) $(AFLAGS) -fo=$@ $(NSRC)\tail.asm
+
+$(NBIN)\thunk.obj: $(KIT)\thunk.asm
+	@if not exist bin mkdir bin
+	@if not exist $(NBIN) mkdir $(NBIN)
+	$(ASM) $(AFLAGS) -fo=$@ $(KIT)\thunk.asm
+
+$(NBIN)\intr.obj: $(KIT)\intr.asm
+	@if not exist bin mkdir bin
+	@if not exist $(NBIN) mkdir $(NBIN)
+	$(ASM) $(AFLAGS) -fo=$@ $(KIT)\intr.asm
+
+$(NBIN)\physvirt.obj: $(KIT)\physvirt.asm
+	@if not exist bin mkdir bin
+	@if not exist $(NBIN) mkdir $(NBIN)
+	$(ASM) $(AFLAGS) -fo=$@ $(KIT)\physvirt.asm
+
+$(NBIN)\ntf16.obj: $(NSRC)\ntf16.c $(NHDRS)
+	@if not exist bin mkdir bin
+	@if not exist $(NBIN) mkdir $(NBIN)
+	$(CC) $(NCFLAGS) -fo=$@ $(NSRC)\ntf16.c
+
+$(NBIN)\core32.obj: $(NSRC)\core32.c $(NHDRS)
+	@if not exist bin mkdir bin
+	@if not exist $(NBIN) mkdir $(NBIN)
+	$(CC32) $(NCFLAGS32) -fo=$@ $(NSRC)\core32.c
+
 clean: .SYMBOLIC
 	@if exist bin\pdd\*.* del /q bin\pdd\*.* > nul
 	@if exist bin\pdd rmdir bin\pdd
@@ -526,4 +610,6 @@ clean: .SYMBOLIC
 	@if exist bin\idc rmdir bin\idc
 	@if exist bin\usb\*.* del /q bin\usb\*.* > nul
 	@if exist bin\usb rmdir bin\usb
+	@if exist bin\notify\*.* del /q bin\notify\*.* > nul
+	@if exist bin\notify rmdir bin\notify
 	@if exist bin rmdir bin
