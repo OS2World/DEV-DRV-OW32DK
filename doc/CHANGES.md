@@ -1,4 +1,6 @@
-# Unreleased
+# Release 0.17 (2026-11-25)
+
+Tested in the same VM (one virtual CPU), with all four sample drivers loaded at once. Not tested on real hardware.
 
 - New sample `samples\serial`: `OW32SER.SYS`, a test driver for the 16550 of COM1 using a real hardware interrupt
   (DevHelp `SetIRQ` / `EOI` / `UnSetIRQ`, `CALL32I` into the core), with `sertest.exe`. On the VM: about 98,000

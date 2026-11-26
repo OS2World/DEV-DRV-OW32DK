@@ -8,7 +8,7 @@ A driver built with it is one mixed module: a thin 16-bit part, because the kern
 
 | Field | Details |
 |---|---|
-| Version | 0.16 (calls into and out of the 32-bit core, also at interrupt time; writable globals, kernel memory and locks; reading PCI and device registers; three samples: character device, file system, RAM disk) |
+| Version | 0.17 (calls into and out of the 32-bit core, also from device and timer interrupts; writable globals, kernel memory and locks; reading PCI and device registers; four samples: character device, file system, RAM disk, serial port) |
 | Status | Early. The samples work and pass their tests. See "What the kit does not do yet". |
 | Tested on | ArcaOS 5.1.2 virtual machine (VirtualBox), kernel 14.204 SMP running on one virtual CPU, 2026-11-25. No real hardware. |
 | License | BSD 3-clause, see [LICENSE](LICENSE). It can be used in GPL and in other drivers. |
@@ -92,6 +92,7 @@ them: a bad driver can stop the boot (reset, Alt+F1, copy the backup over `C:\CO
 
 ## Changelog
 
+- 0.17 (2026-11-25): serial port sample with a real hardware interrupt; byte port I/O in the kit.
 - 0.16 (2026-11-25): RAM disk sample (block device driver); `PhysToVirt` moved into the kit.
 - 0.15 (2026-11-25): `kit\ow32pci.h`, reading PCI configuration space and device registers from the core.
 - 0.14 (2026-11-25): `kit\intr.asm`, calls into the 32-bit core at interrupt time; timer test.
