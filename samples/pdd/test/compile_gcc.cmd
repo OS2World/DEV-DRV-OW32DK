@@ -9,8 +9,10 @@ set EMXOMFLD_LINKER=wl.exe
 set EMXOMFLD_PRELINK=0
 gcc -Zomf -O1 -Wall -o pddtest.exe pddtest.c > compile_gcc.log 2>&1
 if errorlevel 1 goto failed
-echo OK: pddtest.exe
-dir pddtest.exe
+gcc -Zomf -O1 -Wall -o timertest.exe timertest.c >> compile_gcc.log 2>&1
+if errorlevel 1 goto failed
+echo OK: pddtest.exe timertest.exe
+dir pddtest.exe timertest.exe
 exit 0
 :failed
 type compile_gcc.log

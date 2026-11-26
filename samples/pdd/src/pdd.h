@@ -17,10 +17,35 @@
 #define DOWN_ECHO       1      /* returns arg + 1                                        */
 #define DOWN_VIRTTOLIN  2      /* DevHlp VirtToLin of the 16:16 address in arg           */
 
+/* interrupt-time operation (core_interrupt), used by timer.asm */
+#define OP_TICK        20
+/* operation of core_dispatch for the timer statistics */
+#define OP_TIMERSTATS  5      /* a0 = user data 16:16, a1 = length, a2 = struct ow32_timer16 16:16 */
+
+/* the timer state kept in the 16-bit data segment */
+struct ow32_timer16 {
+    unsigned long ticks16;          /* ticks counted by the 16-bit handler            */
+    unsigned long mode;             /* 0 off, 1 16-bit only, 2 also the 32-bit core   */
+    unsigned long armRc;            /* result of the last SetTimer or ResetTimer      */
+};
+
+/* data returned by OW32_TIMERSTATS */
+struct ow32_timerinfo {
+    struct ow32_timer16 t16;
+    unsigned long ticks32;          /* calls of core_interrupt                        */
+    unsigned long onOwnStack;       /* calls that ran on the private interrupt stack  */
+    unsigned long irqsOn;           /* calls that found interrupts enabled (must be 0)*/
+    unsigned long sum;              /* a running value updated by core_interrupt      */
+};
+
 /* the IOCtl interface of the device (generic IOCtl) */
 #define OW32_CATEGORY    0xA6
 #define OW32_GETINFO     0x01
 #define OW32_UPPER       0x02
+#define OW32_TIMER_16    0x03       /* arm the timer handler, 16-bit counting only */
+#define OW32_TIMER_32    0x04       /* arm it, calling the 32-bit core too         */
+#define OW32_TIMER_STOP  0x05
+#define OW32_TIMERSTATS  0x06
 
 /* counters kept in the 16-bit data segment and updated by the core */
 struct ow32_stats {

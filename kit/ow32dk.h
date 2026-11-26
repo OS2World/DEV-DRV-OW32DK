@@ -21,6 +21,9 @@ extern unsigned long far pascal CALL32(unsigned short op, void far *pcall);
    driver in 16-bit code (SS != DS) and returns its result to the core.  Use it for kernel services that only have a
    16-bit interface (DevHelp). */
 unsigned long __cdecl ow32_down(unsigned short op, unsigned long arg);
+/* Only for drivers that link kit\intr.asm: from a 16-bit INTERRUPT-time handler into core_interrupt(op) on the
+   core's private interrupt stack.  The handler saves all registers itself. */
+extern unsigned long far pascal CALL32I(unsigned short op);
 #else
 /* 32-bit side: the function the thunk calls; every core provides it. */
 unsigned long core_dispatch(unsigned long op, struct ow32_call *pcall);
@@ -30,6 +33,13 @@ extern unsigned long KernCopyIn(void *pvKernel, const void *pvUser, unsigned lon
 extern unsigned long KernCopyOut(void *pvUser, const void *pvKernel, unsigned long cb);
 extern unsigned long KernSelToFlat(unsigned long addr16);
 #define OW32_FLAT(x)  ((void *)KernSelToFlat(x))
+
+/* Interrupt time (kit\intr.asm).  The driver that uses CALL32I defines the stack once, with OW32_INTERRUPT_STACK in
+   the core, and provides core_interrupt.  core_interrupt runs with interrupts disabled on that stack: it must be short,
+   must not block, and must not call KernVMAlloc or a mutex; it may not use CALL32 or ow32_call16. */
+#define OW32_ISTACK_BYTES 4096              /* keep equal to intr.asm */
+#define OW32_INTERRUPT_STACK  unsigned char ow32_istack[OW32_ISTACK_BYTES]
+unsigned long core_interrupt(unsigned long op);
 
 /* From the core down into 16-bit code (kit\down.asm; the driver provides ow32_down).  Only while inside CALL32. */
 extern unsigned long ow32_call16(unsigned long op, unsigned long arg);

@@ -26,6 +26,8 @@ extern BYTE end_of_code;                /* last byte of the resident code (tail.
 extern BYTE end_of_data;                /* last byte of the resident data            */
 extern WORD __far __pascal PHYSTOVIRT(DWORD phys, WORD cb, void __far * __far *pvirt);
 extern DWORD __far __pascal VIRTTOLIN(WORD sel, DWORD off);
+extern WORD __far __pascal SETTIMER(void);
+extern WORD __far __pascal RESETTIMER(void);
 
 /* ---- DOS calls used at INIT time (imports) ------------------------------- */
 extern WORD __far __pascal DosRead(WORD hf, void __far *buf, WORD len, WORD __far *got);
@@ -97,6 +99,26 @@ typedef struct {
 void (__far *Device_Help)(void);        /* filled by INIT, used by devhlp.asm       */
 static struct ow32_call cb;             /* strategy calls are not reentered here    */
 static struct ow32_stats stats;
+unsigned long tick16;                   /* counted by the timer handler (timer.asm) */
+unsigned short timerMode;               /* 0 off, 1 or 2 (timer.asm reads it)       */
+static struct ow32_timer16 timer16;     /* copy handed to the core for the statistics */
+
+static WORD timerCommand(WORD mode)     /* arm (1, 2) or disarm (0) the timer handler */
+{
+    WORD rc = 0;
+
+    if (mode == 0) {
+        if (timerMode != 0) { rc = RESETTIMER(); timerMode = 0; }
+    } else if (timerMode == 0) {
+        timerMode = mode;
+        rc = SETTIMER();
+        if (rc) timerMode = 0;
+    } else {
+        timerMode = mode;
+    }
+    timer16.armRc = rc;
+    return rc;
+}
 static void __far *virt;                /* result of PhysToVirt                     */
 
 /* ---- boot messages (INIT only) -------------------------------------------- */
@@ -234,6 +256,22 @@ static WORD doIoctl(RPIOCTL __far *io)
         cb.a[3] = io->dataLen;
         result = CALL32(OP_UPPER, (struct ow32_call __far *)&cb);
         break;
+    case OW32_TIMER_16:
+    case OW32_TIMER_32:
+    case OW32_TIMER_STOP:
+        result = timerCommand(io->function == OW32_TIMER_STOP ? 0 : io->function == OW32_TIMER_16 ? 1 : 2);
+        return result == 0 ? ST_DONE : (ST_DONE | ST_ERROR | ERR_GENERAL);
+    case OW32_TIMERSTATS:
+        timer16.ticks16 = tick16;
+        timer16.mode = timerMode;
+        {
+            void __far *pt = &timer16;
+            cb.a[0] = OW32_FP(io->data);
+            cb.a[1] = io->dataLen;
+            cb.a[2] = OW32_FP(pt);
+        }
+        result = CALL32(OP_TIMERSTATS, (struct ow32_call __far *)&cb);
+        return result == 0 ? ST_DONE : (ST_DONE | ST_ERROR | ERR_GENERAL);
     default:
         return ST_DONE | ST_ERROR | ERR_BAD_COMMAND;
     }

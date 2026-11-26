@@ -22,6 +22,7 @@ third-party driver kit is included, linked or needed to build it.
 | Netlabs ext2 file system driver, comments | GPL v2 | that initialization runs in ring 3 and where `Dos32FlatCS` / `Dos32FlatDS` come from; facts only |
 | `impkee.def` of the LXAPI32 kit | GPL v2 or later | ordinal numbers and names of the KEE functions |
 | `DEVHLP32.H` and `lxmemory.c` of the LXAPI32 kit | GPL (the LXAPI32 kit) | the register interface of DevHelp `VirtToLin` (function 5Bh: AX selector, ESI offset, EAX linear), as also described in the OS/2 Physical Device Driver Reference; facts only |
+| `DEVHLP32.H` of the LXAPI32 kit and the DevHelp wrapper header of our audio driver sample (`wdevhelp.h`); the OS/2 Physical Device Driver Reference | GPL / see that sample; documentation | the numbers and register interface of DevHelp `SetTimer` (1Dh) and `ResetTimer` (1Eh): the handler offset in AX; facts only |
 | `kee.h` and the `VMDHA_*` values in `DEVHLP32.H` of the LXAPI32 kit | `kee.h`: released to the public domain (its own header) | signatures of `KernVMAlloc`, the spinlock and mutex functions, the lock types, the memory flag values; the note that the lock "free" functions do nothing. The declarations in `ow32dk.h` are written for the kit. |
 | link makefiles (`tools\*.drv`) of `DRV-NET-Multimac`, seen shortly before the kit was started, while checking whether those drivers are 32-bit | GPL | they confirm that a mixed 16/32-bit device driver is linked as `format os2 lx phys` with `option mixed1632`, which the exFAT and sample file systems already used; no code was copied |
 

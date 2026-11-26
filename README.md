@@ -22,6 +22,7 @@ A driver built with it is one mixed module: a thin 16-bit part, because the kern
 |---|---|
 | `kit\thunk.asm` | `CALL32`: from 16-bit ring 0 code into the 32-bit core and back |
 | `kit\down.asm` | `ow32_call16`: from the core down into 16-bit code (for DevHelp calls) and back |
+| `kit\intr.asm` | `CALL32I`: from an interrupt-time handler into the core, on a private stack |
 | `kit\ow32dk.h` | the call record, `CALL32` for the 16-bit side, the entry of the core and the kernel (KEE) services for the 32-bit side: user memory, kernel memory, spinlocks and mutexes |
 | [`samples\pdd\`](samples/pdd/README.md) | `OW32PDD.SYS`, a character device (`OW32DK$`) whose read, write and two control requests are done by the 32-bit core |
 | [`samples\ifs\`](samples/ifs/README.md) | `SAMPLE32.IFS`, a file system with a 32-bit core that serves a 6000 MB file: 64-bit seeks, reads and writes over 4 GB, directory and information calls |
@@ -73,7 +74,9 @@ them: a bad driver can stop the boot (reset, Alt+F1, copy the backup over `C:\CO
 - **Most kernel driver services (DevHlp) from 32-bit code.** The core can call 16-bit code (`kit\down.asm`), and
   DevHelp `VirtToLin` works that way; calls that block, calls at interrupt time and the other services are untested.
 - **Real contention.** The locks have only been taken by one caller at a time.
-- **Interrupts, PCI and memory-mapped hardware.** Not tried.
+- **Hardware interrupts, PCI and memory-mapped hardware.** Interrupt-time calls work from a timer handler
+  (`kit\intr.asm`); `SetIRQ` / `EOI`, shared interrupt lines, PCI and device memory are not tried.
+- **Interrupts on several processors.** The interrupt stack is single.
 - **Several callers at once.** The samples keep one call record and do no locking. They were tested from one program
   at a time on one virtual CPU.
 - **Initialization in 32-bit code.** The `INIT` request runs in ring 3; the core cannot be entered from it.

@@ -132,6 +132,43 @@ static unsigned long DoUpper(struct ow32_call *c)
     return KernCopyOut(OW32_FLAT(c->a[2]), buf, n) ? ERR_FAILED : 0;
 }
 
+/* ---- interrupt time ------------------------------------------------------- */
+OW32_INTERRUPT_STACK;
+
+static unsigned long ticks32, onOwnStack, irqsOn, tickSum;
+
+unsigned long GetFlags(void);
+#pragma aux GetFlags = "pushfd" "pop eax" value [eax] modify [eax];
+
+/* called from the timer handler through CALL32I: interrupts off, private stack */
+unsigned long core_interrupt(unsigned long op)
+{
+    volatile unsigned long here = op;
+    unsigned long sp = (unsigned long)&here, base = (unsigned long)ow32_istack;
+
+    if (op != OP_TICK) return ERR_FAILED;
+    ticks32++;
+    if (sp >= base && sp < base + OW32_ISTACK_BYTES)
+        onOwnStack++;
+    if (GetFlags() & 0x200UL)
+        irqsOn++;
+    tickSum = tickSum * 31 + here + ticks32;
+    return 0;
+}
+
+static unsigned long DoTimerStats(struct ow32_call *c)
+{
+    struct ow32_timerinfo info;
+
+    if (c->a[1] < sizeof info) return ERR_FAILED;
+    info.t16 = *(struct ow32_timer16 *)OW32_FLAT(c->a[2]);
+    info.ticks32 = ticks32;
+    info.onOwnStack = onOwnStack;
+    info.irqsOn = irqsOn;
+    info.sum = tickSum;
+    return KernCopyOut(OW32_FLAT(c->a[0]), &info, sizeof info) ? ERR_FAILED : 0;
+}
+
 unsigned long core_dispatch(unsigned long op, struct ow32_call *pcall)
 {
     coreCalls++;
@@ -147,6 +184,7 @@ unsigned long core_dispatch(unsigned long op, struct ow32_call *pcall)
     case OP_WRITE:   return DoWrite(pcall);
     case OP_GETINFO: return DoGetInfo(pcall);
     case OP_UPPER:   return DoUpper(pcall);
+    case OP_TIMERSTATS: return DoTimerStats(pcall);
     }
     return ERR_FAILED;
 }

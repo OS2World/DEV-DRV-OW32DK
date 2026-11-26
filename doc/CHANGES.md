@@ -1,3 +1,13 @@
+# Unreleased
+
+- `kit\intr.asm`: `CALL32I(op)` enters the 32-bit core at INTERRUPT time on a private flat stack of the core
+  (`OW32_INTERRUPT_STACK`), with interrupts disabled, and returns to exactly the interrupted SS:ESP. It does not use
+  `KernThunkStackTo32`.
+- Device driver sample: a timer handler (`timer.asm`, DevHelp `SetTimer` / `ResetTimer`), armed and disarmed only by
+  new IOCtls, and `test\timertest.c`: 16-bit counting only, then calls into the core, then the same while about four
+  million rounds of reads and IOCtls keep the core busy. On the VM all 248 interrupt-time calls ran on the private
+  stack with interrupts off.
+
 # Release 0.13 (2026-11-25)
 
 Tested in the same VM (one virtual CPU), with both samples loaded at once. Not tested on real hardware.

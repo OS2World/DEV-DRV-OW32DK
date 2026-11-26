@@ -76,6 +76,30 @@ which the thunk routines leave alone; a far jump through `Dos32FlatCS` goes back
   driver's data). The kit has no flat-to-16:16 conversion yet.
 - Tested only with DevHelp `VirtToLin`. A DevHelp that blocks, and any call at interrupt time, is untested.
 
+## Interrupt time: CALL32I
+
+A driver that links `kit\intr.asm` can call from a 16-bit interrupt-time handler into the core:
+
+```text
+16-bit handler:  CALL32I(op);            (far pascal)
+core (32 bit):   unsigned long core_interrupt(unsigned long op);
+core, once:      OW32_INTERRUPT_STACK;
+```
+
+At interrupt time the processor is not on a program's kernel stack, so `CALL32I` does **not** use
+`KernThunkStackTo32`. It disables interrupts, enters the flat code segment, remembers SS:ESP, switches to the core's
+private flat stack (`mov ss` then `mov esp`, which the processor keeps together), calls `core_interrupt`, switches
+back to exactly the same SS:ESP, returns to 16-bit code and restores the flags.
+
+- `core_interrupt` runs with interrupts off on a 4 KB stack: keep it short, never block, no `KernVMAlloc`, no mutex,
+  no `CALL32` or `ow32_call16`.
+- The handler itself saves and restores all registers (`pushad`, DS, ES, FS, GS) and loads its data segment.
+- One private stack: safe for a handler that runs on one processor at a time. **Not safe** for an interrupt that can
+  run on several processors at once.
+- Arm handlers from a running request, not at boot, while developing: a trap then needs only a reset.
+- Tested with a DevHelp timer handler (`SetTimer`, function 1Dh) only. A hardware interrupt (`SetIRQ`, with `EOI` and
+  shared lines) is untested.
+
 ## Memory and locks
 
 The core calls the kernel's 32-bit services (KEE) directly; `kit\ow32dk.h` declares them and the link imports them
@@ -116,5 +140,5 @@ not required.
 
 ## Next steps for the kit
 
-More DevHelp services through `CALL16`, then PCI, memory-mapped registers
+More DevHelp services through `CALL16`, then hardware interrupts, PCI, memory-mapped registers
 and interrupts. Entering 32-bit code from an interrupt is untested and is the largest open question.
