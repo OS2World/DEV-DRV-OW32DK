@@ -18,11 +18,17 @@ unsigned long ow32_inl(unsigned short port);
 void ow32_outl(unsigned short port, unsigned long value);
 #pragma aux ow32_outl = "out dx, eax" parm [dx] [eax] modify exact [];
 
+unsigned char ow32_inb(unsigned short port);
+#pragma aux ow32_inb = "in al, dx" parm [dx] value [al] modify exact [al];
+
+void ow32_outb(unsigned short port, unsigned char value);
+#pragma aux ow32_outb = "out dx, al" parm [dx] [al] modify exact [];
+
 #define OW32_PCI_ADDRESS  0x0CF8
 #define OW32_PCI_DATA     0x0CFC
 
 /* a 32-bit register of the configuration space (reg is rounded down to a multiple of 4) */
-static unsigned long ow32_pci_read32(unsigned long bus, unsigned long dev, unsigned long fn, unsigned long reg)
+static __inline unsigned long ow32_pci_read32(unsigned long bus, unsigned long dev, unsigned long fn, unsigned long reg)
 {
     unsigned long saved, value;
 

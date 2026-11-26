@@ -15,10 +15,12 @@ if errorlevel 1 goto build_failed
 if not exist bin\pdd\ow32pdd.sys goto missing_output
 if not exist bin\ifs\sample32.ifs goto missing_output
 if not exist bin\ramdisk\ow32ram.sys goto missing_output
-echo OK: bin\pdd\ow32pdd.sys bin\ifs\sample32.ifs bin\ramdisk\ow32ram.sys
+if not exist bin\serial\ow32ser.sys goto missing_output
+echo OK: bin\pdd\ow32pdd.sys bin\ifs\sample32.ifs bin\ramdisk\ow32ram.sys bin\serial\ow32ser.sys
 dir bin\pdd\ow32pdd.sys
 dir bin\ifs\sample32.ifs
 dir bin\ramdisk\ow32ram.sys
+dir bin\serial\ow32ser.sys
 echo Build log: compile.log
 exit 0
 

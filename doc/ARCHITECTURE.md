@@ -129,6 +129,22 @@ back to exactly the same SS:ESP, returns to 16-bit code and restores the flags.
   capability and version registers, so it can look at devices that other drivers are using.
 - Tested only by reading. Writing registers, bus mastering, DMA and interrupts of a real device are untested.
 
+## Hardware interrupts
+
+`samples\serial` shows a device interrupt (OS/2 Physical Device Driver Reference):
+
+- `SetIRQ` (1Bh: AX handler offset, BX IRQ, DH shared flag) from task time, **before** the device is allowed to
+  interrupt; `UnSetIRQ` (1Ch: BX) after the device is quiet.
+- The handler is a 16-bit far routine. It saves the registers, calls `CALL32I`, and returns with carry **clear** when
+  the interrupt was its device's, after `EOI` (31h: AL IRQ), or with carry **set** when it was not.
+- In `core_interrupt`, work while the device reports something pending, but never loop for ever: give up (and switch the
+  device's interrupts off) after many passes in a row that make no progress. A plain limit on the number of events is
+  wrong: a fast or emulated device can legitimately keep going.
+- Everything the handler and the task-time code share needs protection; on one processor a spinlock at task time is
+  enough because the handler runs with interrupts off.
+- Tested with one non-shared ISA interrupt on a one-processor VM. Shared interrupts, level-triggered PCI interrupts,
+  `RegisterStackUsage`, and several processors are untested.
+
 ## Memory and locks
 
 The core calls the kernel's 32-bit services (KEE) directly; `kit\ow32dk.h` declares them and the link imports them
@@ -169,5 +185,5 @@ not required.
 
 ## Next steps for the kit
 
-More DevHelp services through `CALL16`, then hardware interrupts, writing to devices (DMA), memory-mapped registers
+More DevHelp services through `CALL16`, then shared PCI interrupts, writing to PCI devices and DMA, memory-mapped registers
 and interrupts. Entering 32-bit code from an interrupt is untested and is the largest open question.

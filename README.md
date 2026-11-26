@@ -28,6 +28,7 @@ A driver built with it is one mixed module: a thin 16-bit part, because the kern
 | `kit\ow32dk.h` | the call record, `CALL32` for the 16-bit side, the entry of the core and the kernel (KEE) services for the 32-bit side: user memory, kernel memory, spinlocks and mutexes |
 | [`samples\pdd\`](samples/pdd/README.md) | `OW32PDD.SYS`, a character device (`OW32DK$`) whose read, write and two control requests are done by the 32-bit core |
 | [`samples\ramdisk\`](samples/ramdisk/README.md) | `OW32RAM.SYS`, a RAM disk: a block device driver with an 8 MB FAT disk held by the 32-bit core |
+| [`samples\serial\`](samples/serial/README.md) | `OW32SER.SYS`, a test driver for the COM1 UART with a real hardware interrupt handled by the 32-bit core |
 | [`samples\ifs\`](samples/ifs/README.md) | `SAMPLE32.IFS`, a file system with a 32-bit core that serves a 6000 MB file: 64-bit seeks, reads and writes over 4 GB, directory and information calls |
 | `doc\` | architecture and rules, provenance, changes |
 
@@ -77,9 +78,9 @@ them: a bad driver can stop the boot (reset, Alt+F1, copy the backup over `C:\CO
 - **Most kernel driver services (DevHlp) from 32-bit code.** The core can call 16-bit code (`kit\down.asm`), and
   DevHelp `VirtToLin` works that way; calls that block, calls at interrupt time and the other services are untested.
 - **Real contention.** The locks have only been taken by one caller at a time.
-- **Hardware interrupts and writing to devices.** Interrupt-time calls work from a timer handler (`kit\intr.asm`),
-  and PCI configuration space and device registers can be read (`kit\ow32pci.h`, `KernVMAlloc` with `OW32_VMA_PHYS`);
-  `SetIRQ` / `EOI`, shared interrupt lines, writing to devices and DMA are not tried.
+- **Most hardware features.** One non-shared ISA interrupt works (`samples\serial`), PCI configuration space and
+  device registers can be read (`kit\ow32pci.h`, `KernVMAlloc` with `OW32_VMA_PHYS`); shared and PCI interrupts,
+  writing to PCI devices and DMA are not tried.
 - **Interrupts on several processors.** The interrupt stack is single.
 - **Several callers at once.** The samples keep one call record and do no locking. They were tested from one program
   at a time on one virtual CPU.

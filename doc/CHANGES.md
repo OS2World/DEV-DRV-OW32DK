@@ -1,3 +1,12 @@
+# Unreleased
+
+- New sample `samples\serial`: `OW32SER.SYS`, a test driver for the 16550 of COM1 using a real hardware interrupt
+  (DevHelp `SetIRQ` / `EOI` / `UnSetIRQ`, `CALL32I` into the core), with `sertest.exe`. On the VM: about 98,000
+  interrupts, loopback data correct with the FIFOs off, 200 rounds with reopening, 4000 bytes sent with FIFOs on, no
+  interrupts after close. With FIFOs on the VirtualBox UART loopback returned wrong data (shown by the test, not
+  scored).
+- `kit\ow32pci.h`: byte port I/O (`ow32_inb`, `ow32_outb`); `ow32_pci_read32` is `static __inline`.
+
 # Release 0.16 (2026-11-25)
 
 Tested in the same VM (one virtual CPU), with all three samples loaded at once. Not tested on real hardware.

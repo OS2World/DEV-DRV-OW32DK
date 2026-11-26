@@ -3,6 +3,7 @@
 # samples\pdd: OW32PDD.SYS, a character device driver with a 32-bit core.
 # samples\ifs: SAMPLE32.IFS, a file system with a 32-bit core (files over 4 GB).
 # samples\ramdisk: OW32RAM.SYS, a RAM disk block device driver with a 32-bit core.
+# samples\serial: OW32SER.SYS, a serial port test driver using hardware interrupts, with a 32-bit core.
 # One mixed 16/32-bit LX physical device driver: the 16-bit part (wcc, wasm), the 32-bit core (wcc386) and the
 # thunk between them (wasm).
 
@@ -44,7 +45,16 @@ RCFLAGS32 = -i=$(RSRC) -i=$(KIT) -bt=os2 -3 -mf -ecc -s -zl -zc -zq -nt=_TEXT32 
 ROBJS = $(RBIN)\hdr.obj $(RBIN)\ram16.obj $(RBIN)\physvirt.obj $(RBIN)\thunk.obj $(RBIN)\core32.obj $(RBIN)\tail.obj
 RHDRS = $(RSRC)\ramdisk.h $(RSRC)\version.h $(KIT)\ow32dk.h
 
-all: $(DRV) $(IFS) $(RDRV) .SYMBOLIC
+# ---- samples\serial -----------------------------------------------------------
+SSRC = samples\serial\src
+SBIN = bin\serial
+SDRV = $(SBIN)\ow32ser.sys
+SCFLAGS = -i=$(SSRC) -i=$(KIT) -bt=os2 -ms -2 -s -zu -zl -zp1 -zq -wx
+SCFLAGS32 = -i=$(SSRC) -i=$(KIT) -bt=os2 -3 -mf -ecc -s -zl -zc -zq -nt=_TEXT32 -nc=CODE -nd=C32 -wx
+SOBJS = $(SBIN)\hdr.obj $(SBIN)\ser16.obj $(SBIN)\irq.obj $(SBIN)\intr.obj $(SBIN)\thunk.obj $(SBIN)\core32.obj $(SBIN)\tail.obj
+SHDRS = $(SSRC)\serial.h $(SSRC)\version.h $(KIT)\ow32dk.h $(KIT)\ow32pci.h
+
+all: $(DRV) $(IFS) $(RDRV) $(SDRV) .SYMBOLIC
 
 $(DRV): $(OBJS)
 	$(LINK) @<<
@@ -248,6 +258,76 @@ $(RBIN)\core32.obj: $(RSRC)\core32.c $(RHDRS)
 	@if not exist $(RBIN) mkdir $(RBIN)
 	$(CC32) $(RCFLAGS32) -fo=$@ $(RSRC)\core32.c
 
+$(SDRV): $(SOBJS)
+	$(LINK) @<<
+format os2 lx phys
+name $(SDRV)
+option mixed1632
+option nodefaultlibs
+option stack=0
+option quiet
+option map=$(SBIN)\ow32ser.map
+option description '@#OS2World:0.17#@OW32DK sample serial port driver with a 32-bit core'
+segment type CODE PRELOAD EXECUTEREAD SHARED
+segment type DATA PRELOAD SHARED
+import DOSWRITE DOSCALLS.138
+import DOSREAD DOSCALLS.137
+import DOSBEEP DOSCALLS.50
+import Dos32FlatCS DOSCALLS.369
+import Dos32FlatDS DOSCALLS.370
+import _KernCopyIn KEE.50
+import _KernCopyOut KEE.51
+import _KernSelToFlat KEE.66
+import KernSelToFlat KEE.66
+import KernThunkStackTo16 KEE.40
+import KernThunkStackTo32 KEE.41
+import _KernAllocSpinLock KEE.10
+import _KernAcquireSpinLock KEE.12
+import _KernReleaseSpinLock KEE.13
+file $(SBIN)\hdr.obj
+file $(SBIN)\ser16.obj
+file $(SBIN)\irq.obj
+file $(SBIN)\intr.obj
+file $(SBIN)\thunk.obj
+file $(SBIN)\core32.obj
+file $(SBIN)\tail.obj
+<<
+
+$(SBIN)\hdr.obj: $(SSRC)\hdr.asm
+	@if not exist bin mkdir bin
+	@if not exist $(SBIN) mkdir $(SBIN)
+	$(ASM) $(AFLAGS) -fo=$@ $(SSRC)\hdr.asm
+
+$(SBIN)\tail.obj: $(SSRC)\tail.asm
+	@if not exist bin mkdir bin
+	@if not exist $(SBIN) mkdir $(SBIN)
+	$(ASM) $(AFLAGS) -fo=$@ $(SSRC)\tail.asm
+
+$(SBIN)\irq.obj: $(SSRC)\irq.asm
+	@if not exist bin mkdir bin
+	@if not exist $(SBIN) mkdir $(SBIN)
+	$(ASM) $(AFLAGS) -fo=$@ $(SSRC)\irq.asm
+
+$(SBIN)\intr.obj: $(KIT)\intr.asm
+	@if not exist bin mkdir bin
+	@if not exist $(SBIN) mkdir $(SBIN)
+	$(ASM) $(AFLAGS) -fo=$@ $(KIT)\intr.asm
+
+$(SBIN)\thunk.obj: $(KIT)\thunk.asm
+	@if not exist bin mkdir bin
+	@if not exist $(SBIN) mkdir $(SBIN)
+	$(ASM) $(AFLAGS) -fo=$@ $(KIT)\thunk.asm
+
+$(SBIN)\ser16.obj: $(SSRC)\ser16.c $(SHDRS)
+	@if not exist bin mkdir bin
+	@if not exist $(SBIN) mkdir $(SBIN)
+	$(CC) $(SCFLAGS) -fo=$@ $(SSRC)\ser16.c
+
+$(SBIN)\core32.obj: $(SSRC)\core32.c $(SHDRS)
+	@if not exist bin mkdir bin
+	@if not exist $(SBIN) mkdir $(SBIN)
+	$(CC32) $(SCFLAGS32) -fo=$@ $(SSRC)\core32.c
+
 clean: .SYMBOLIC
 	@if exist bin\pdd\*.* del /q bin\pdd\*.* > nul
 	@if exist bin\pdd rmdir bin\pdd
@@ -255,4 +335,6 @@ clean: .SYMBOLIC
 	@if exist bin\ifs rmdir bin\ifs
 	@if exist bin\ramdisk\*.* del /q bin\ramdisk\*.* > nul
 	@if exist bin\ramdisk rmdir bin\ramdisk
+	@if exist bin\serial\*.* del /q bin\serial\*.* > nul
+	@if exist bin\serial rmdir bin\serial
 	@if exist bin rmdir bin
