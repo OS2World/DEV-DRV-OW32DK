@@ -4,6 +4,7 @@
   DMA memory (`KernVMAlloc` with `OW32_VMA_CONTIG`), descriptor rings, and a shared PCI interrupt (`SetIRQ`,
   `CALL32I`, `core_interrupt`), with the PCnet card of a virtual machine in its internal loopback: nothing reaches a
   network. With `dmatest.exe` (three steps: identify, DMA polled, DMA with the interrupt).
+- New sample `samples\pcnet`: `OW32PCN.SYS`, a network adapter driver (NDIS 2.0.1 MAC) for the same PCnet card, in normal mode: a receive ring of 16 and a transmit ring of 8 DMA buffers, the card's shared PCI interrupt (registered at the bind, before the card is started), and frames to and from the VirtualBox NAT gateway. With `pcnstat.exe`. Tested on 2026-12-01 in the virtual machine (one virtual processor, TCP/IP bound at boot): `ping` of 8 to 1472 bytes, six full-size pings at the same time (540 requests), no loss, all frames received by interrupt. Not tested on several processors or on a real card.
 - Kit: `kit\ow32pci.h` gets `ow32_inw`, `ow32_outw` and `ow32_pci_write32`.
 - Tested on 2026-12-01 in the ArcaOS 5.1.2 virtual machine (VirtualBox 7.2, one virtual processor): 227 frames of 60
   to 1514 bytes through the loopback by polling and 50 with the interrupt (50 transmit and 50 receive interrupts),

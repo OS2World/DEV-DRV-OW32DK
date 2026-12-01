@@ -221,6 +221,7 @@ also means that **the spinning path of the lock has never run.**
   gives a resident contiguous block and its physical address, which is what the device needs. Set bit 2 of the PCI
   command register to let the device master the bus. Hand a descriptor to the device by writing the other fields
   first and the OWN bit last, and use `volatile` accesses.
+- **A network adapter on rings** (`samples\pcnet`): register the interrupt handler (`SetIRQ`) before the card is allowed to interrupt, because a level triggered line that nobody acknowledges is never released. The handler asks the core to acknowledge the card, does the end of interrupt, and only then indicates frames to the protocol; a second interrupt can arrive during the indication, so the indication loop runs once at a time and a slow timer collects what it left.
 - **Registers behind an index port** (RAP and RDP of the sample's card): a task-time access and an interrupt can
   interleave, so an interrupt handler saves and restores the index. A bit such as the interrupt enable of CSR0 is
   part of every write to that register: leaving it out turns the interrupt off.

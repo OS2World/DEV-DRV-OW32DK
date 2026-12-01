@@ -95,6 +95,15 @@ MCFLAGS32 = -i=$(MSRC) -i=$(KIT) -bt=os2 -3 -mf -ecc -s -zl -zc -zq -nt=_TEXT32 
 MOBJS = $(MBIN)\hdr.obj $(MBIN)\nic16.obj $(MBIN)\nictimer.obj $(MBIN)\physvirt.obj $(MBIN)\thunk.obj $(MBIN)\intr.obj $(MBIN)\core32.obj $(MBIN)\tail.obj
 MHDRS = $(MSRC)\nic.h $(MSRC)\ndis.h $(MSRC)\version.h $(KIT)\ow32dk.h
 
+# ---- samples\pcnet --------------------------------------------------------------
+PSRC = samples\pcnet\src
+PBIN = bin\pcnet
+PDRV = $(PBIN)\ow32pcn.sys
+PCFLAGS = -i=$(PSRC) -i=$(KIT) -bt=os2 -ms -3 -s -zu -zl -zp1 -zq -wx
+PCFLAGS32 = -i=$(PSRC) -i=$(KIT) -bt=os2 -3 -mf -ecc -s -zl -zc -zq -nt=_TEXT32 -nc=CODE -nd=C32 -wx
+POBJS = $(PBIN)\hdr.obj $(PBIN)\pcn16.obj $(PBIN)\nictimer.obj $(PBIN)\irq.obj $(PBIN)\physvirt.obj $(PBIN)\thunk.obj $(PBIN)\intr.obj $(PBIN)\core32.obj $(PBIN)\tail.obj
+PHDRS = $(PSRC)\pcn.h $(PSRC)\pcnet.h $(KIT)\ow32pci.h $(PSRC)\ndis.h $(PSRC)\version.h $(KIT)\ow32dk.h
+
 # ---- samples\pcidma ------------------------------------------------------------
 GSRC = samples\pcidma\src
 GBIN = bin\pcidma
@@ -104,7 +113,7 @@ GCFLAGS32 = -i=$(GSRC) -i=$(KIT) -bt=os2 -3 -mf -ecc -s -zl -zc -zq -nt=_TEXT32 
 GOBJS = $(GBIN)\hdr.obj $(GBIN)\dma16.obj $(GBIN)\irq.obj $(GBIN)\intr.obj $(GBIN)\thunk.obj $(GBIN)\core32.obj $(GBIN)\tail.obj
 GHDRS = $(GSRC)\dma.h $(GSRC)\drvinit.h $(KIT)\ow32dk.h $(KIT)\ow32pci.h
 
-all: $(DRV) $(IFS) $(RDRV) $(SDRV) $(DPRV) $(DCLI) $(UDRV) $(NDRV) $(MDRV) $(GDRV) .SYMBOLIC
+all: $(DRV) $(IFS) $(RDRV) $(SDRV) $(DPRV) $(DCLI) $(UDRV) $(NDRV) $(MDRV) $(GDRV) $(PDRV) .SYMBOLIC
 
 $(DRV): $(OBJS)
 	$(LINK) @<<
@@ -685,6 +694,88 @@ $(MBIN)\core32.obj: $(MSRC)\core32.c $(MHDRS)
 	@if not exist $(MBIN) mkdir $(MBIN)
 	$(CC32) $(MCFLAGS32) -fo=$@ $(MSRC)\core32.c
 
+$(PDRV): $(POBJS)
+	$(LINK) @<<
+format os2 lx phys
+name $(PDRV)
+option mixed1632
+option nodefaultlibs
+option stack=0
+option quiet
+option map=$(PBIN)\ow32pcn.map
+option description '@#OS2World:0.22#@OW32DK sample PCnet network adapter driver (NDIS 2.0.1 MAC) with DMA and a PCI interrupt'
+segment type CODE PRELOAD EXECUTEREAD SHARED
+segment type DATA PRELOAD SHARED
+library $(WATCOM)\lib286\os2\os2.lib
+import Dos32FlatCS DOSCALLS.369
+import Dos32FlatDS DOSCALLS.370
+import _KernCopyIn KEE.50
+import _KernCopyOut KEE.51
+import _KernSelToFlat KEE.66
+import KernSelToFlat KEE.66
+import KernThunkStackTo16 KEE.40
+import KernThunkStackTo32 KEE.41
+import _KernVMAlloc KEE.60
+import _KernVMFree KEE.61
+import _KernAllocSpinLock KEE.10
+import _KernAcquireSpinLock KEE.12
+import _KernReleaseSpinLock KEE.13
+file $(PBIN)\hdr.obj
+file $(PBIN)\pcn16.obj
+file $(PBIN)\nictimer.obj
+file $(PBIN)\irq.obj
+file $(PBIN)\physvirt.obj
+file $(PBIN)\thunk.obj
+file $(PBIN)\intr.obj
+file $(PBIN)\core32.obj
+file $(PBIN)\tail.obj
+<<
+
+$(PBIN)\hdr.obj: $(PSRC)\hdr.asm
+	@if not exist bin mkdir bin
+	@if not exist $(PBIN) mkdir $(PBIN)
+	$(ASM) $(AFLAGS) -fo=$@ $(PSRC)\hdr.asm
+
+$(PBIN)\tail.obj: $(PSRC)\tail.asm
+	@if not exist bin mkdir bin
+	@if not exist $(PBIN) mkdir $(PBIN)
+	$(ASM) $(AFLAGS) -fo=$@ $(PSRC)\tail.asm
+
+$(PBIN)\irq.obj: $(PSRC)\irq.asm
+	@if not exist bin mkdir bin
+	@if not exist $(PBIN) mkdir $(PBIN)
+	$(ASM) $(AFLAGS) -fo=$@ $(PSRC)\irq.asm
+
+$(PBIN)\nictimer.obj: $(PSRC)\nictimer.asm
+	@if not exist bin mkdir bin
+	@if not exist $(PBIN) mkdir $(PBIN)
+	$(ASM) $(AFLAGS) -fo=$@ $(PSRC)\nictimer.asm
+
+$(PBIN)\physvirt.obj: $(KIT)\physvirt.asm
+	@if not exist bin mkdir bin
+	@if not exist $(PBIN) mkdir $(PBIN)
+	$(ASM) $(AFLAGS) -fo=$@ $(KIT)\physvirt.asm
+
+$(PBIN)\thunk.obj: $(KIT)\thunk.asm
+	@if not exist bin mkdir bin
+	@if not exist $(PBIN) mkdir $(PBIN)
+	$(ASM) $(AFLAGS) -fo=$@ $(KIT)\thunk.asm
+
+$(PBIN)\intr.obj: $(KIT)\intr.asm
+	@if not exist bin mkdir bin
+	@if not exist $(PBIN) mkdir $(PBIN)
+	$(ASM) $(AFLAGS) -fo=$@ $(KIT)\intr.asm
+
+$(PBIN)\pcn16.obj: $(PSRC)\pcn16.c $(PHDRS)
+	@if not exist bin mkdir bin
+	@if not exist $(PBIN) mkdir $(PBIN)
+	$(CC) $(PCFLAGS) -fo=$@ $(PSRC)\pcn16.c
+
+$(PBIN)\core32.obj: $(PSRC)\core32.c $(PHDRS)
+	@if not exist bin mkdir bin
+	@if not exist $(PBIN) mkdir $(PBIN)
+	$(CC32) $(PCFLAGS32) -fo=$@ $(PSRC)\core32.c
+
 $(GDRV): $(GOBJS)
 	$(LINK) @<<
 format os2 lx phys
@@ -774,4 +865,6 @@ clean: .SYMBOLIC
 	@if exist bin\ndis rmdir bin\ndis
 	@if exist bin\pcidma\*.* del /q bin\pcidma\*.* > nul
 	@if exist bin\pcidma rmdir bin\pcidma
+	@if exist bin\pcnet\*.* del /q bin\pcnet\*.* > nul
+	@if exist bin\pcnet rmdir bin\pcnet
 	@if exist bin rmdir bin
