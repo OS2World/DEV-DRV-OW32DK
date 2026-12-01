@@ -1,4 +1,8 @@
-# Next release (not released yet)
+# Release 0.22 (2026-12-01)
+
+There is no change to the kit that existing drivers must follow. The new samples show PCI bus mastering, DMA
+and a shared PCI interrupt, and a network adapter that uses them.
+
 
 - New sample `samples\pcidma`: `OW32DMA.SYS`, a PCI device driven from the 32-bit core. Bus mastering, contiguous
   DMA memory (`KernVMAlloc` with `OW32_VMA_CONTIG`), descriptor rings, and a shared PCI interrupt (`SetIRQ`,
@@ -9,6 +13,7 @@
 - Tested on 2026-12-01 in the ArcaOS 5.1.2 virtual machine (VirtualBox 7.2, one virtual processor): 227 frames of 60
   to 1514 bytes through the loopback by polling and 50 with the interrupt (50 transmit and 50 receive interrupts),
   the same in several runs in a row. Not tested on real hardware or on several processors.
+- All samples have version 0.22.
 
 # Release 0.21 (2026-12-01)
 

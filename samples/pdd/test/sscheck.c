@@ -69,7 +69,7 @@ int main(int argc, char **argv)
     }
     rc = ctl(F_SSCHECK, &s, sizeof s);
     DosClose(h);
-    if (rc) { printf("request failed: rc=%lu (is the loaded driver version 0.21?)\nRESULT: BAD\n", rc); return 1; }
+    if (rc) { printf("request failed: rc=%lu (is the loaded driver version 0.22?)\nRESULT: BAD\n", rc); return 1; }
 
     for (i = 0; i < 32; i++)
         if (s.cpuMask & (1UL << i)) seen++;

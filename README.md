@@ -8,9 +8,9 @@ A driver built with it is one mixed module: a thin 16-bit part, because the kern
 
 | Field | Details |
 |---|---|
-| Version | 0.21 (calls into and out of the 32-bit core, also from device and timer interrupts; writable globals, kernel memory and locks; reading PCI and device registers; eight samples: character device, file system, RAM disk, serial port, driver-to-driver calls, waiting and notification, USB client, network adapter). **Drivers made with 0.20 or older that use interrupt-time calls must be changed and rebuilt,** and all drivers made with 0.18 or older: see [doc/CHANGES.md](doc/CHANGES.md). |
+| Version | 0.22 (calls into and out of the 32-bit core, also from device and timer interrupts; writable globals, kernel memory and locks; PCI configuration, bus mastering, DMA and a shared PCI interrupt; ten samples: character device, file system, RAM disk, serial port, driver-to-driver calls, waiting and notification, USB client, network adapter (pretend), PCI and DMA, network adapter (PCnet card). **Drivers made with 0.20 or older that use interrupt-time calls must be changed and rebuilt,** and all drivers made with 0.18 or older: see [doc/CHANGES.md](doc/CHANGES.md). |
 | Status | Early. The samples work and pass their tests. See "What the kit does not do yet". |
-| Tested on | 2026-12-01. ArcaOS 5.1.2 virtual machine (VirtualBox), kernel 14.204 SMP on one virtual CPU: all samples. A real computer with four logical processors: the character device, waiting and notification, and network adapter samples, including the network sample starting with TCP/IP bound. No hardware interrupt has been tried on a real computer. |
+| Tested on | 2026-12-01. ArcaOS 5.1.2 virtual machine (VirtualBox), kernel 14.204 SMP on one virtual CPU: all samples. A real computer with four logical processors: the character device, waiting and notification, and network adapter samples, including the network sample starting with TCP/IP bound. No hardware interrupt has been tried on a real computer. The PCI and DMA sample and the PCnet network sample were tried only on the emulated PCnet card of the virtual machine, with one virtual CPU. |
 | License | BSD 3-clause, see [LICENSE](LICENSE). It can be used in GPL and in other drivers. |
 | Authors | OS2World (2026) |
 | Original source | New work; parts of the samples start from our own BSD samples `NDISWDG` and `DEV-SAMPLE-DRV-FILESYS-WatcomIFS`. See [doc/PROVENANCE.md](doc/PROVENANCE.md). |
@@ -93,7 +93,7 @@ them: a bad driver can stop the boot (reset, Alt+F1, copy the backup over `C:\CO
 - **Interrupts on several processors.** A lock guards the single interrupt stack, but no test made two processors
   want it at once, so the lock's waiting path has not run. No hardware interrupt was tried on several processors. The stack
   selector rule of 0.21 held on one computer with four logical processors; check others with `sscheck.exe`.
-- **Real network hardware.** The network sample has a pretend adapter.
+- **Real network hardware.** The PCnet network sample drives the card that VirtualBox emulates; no real network card was tried, and neither was a computer with several processors.
 - **Samples with several callers at once.** Only the character device sample's probes were tested that way. The
   other samples do little or no locking of their own shared data; see "Several requests at once" in
   [doc/ARCHITECTURE.md](doc/ARCHITECTURE.md).
@@ -107,6 +107,7 @@ them: a bad driver can stop the boot (reset, Alt+F1, copy the backup over `C:\CO
 
 ## Changelog
 
+- 0.22 (2026-12-01): PCI and DMA sample (bus mastering, descriptor rings, shared PCI interrupt) and a network adapter sample for the PCnet card; `ow32_pci_write32`, `ow32_inw`, `ow32_outw`.
 - 0.21 (2026-12-01): fixed: an interrupt-time call during system start trapped (`OW32_INTERRUPT_SETUP` is new and required); network adapter sample.
 - 0.20 (2026-11-26): waiting and notification sample; a lock for the interrupt stack.
 - 0.19 (2026-11-26): fixed: a request could see another request's arguments after a wait; first tests with several processors on a real computer.
