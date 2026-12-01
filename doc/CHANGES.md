@@ -1,3 +1,45 @@
+# Release 0.21 (2026-12-01)
+
+**If a driver built with OW32DK 0.20 or older uses `CALL32I`, change it and rebuild it:** it traps if the call comes
+while the system is starting. Add `OW32_INTERRUPT_SETUP();` inside `core_dispatch`, in a request that runs before the
+timer or interrupt handler is armed.
+
+- **Fixed (kit):** `CALL32I` (`kit\intr.asm`) loaded `Dos32FlatDS` into SS. While the system starts, that selector has
+  privilege level 3 and the load traps. It now loads the selector saved by the new `OW32_INTERRUPT_SETUP()`
+  (`kit\ow32dk.h`), and does nothing and returns 0 if none was saved. `OW32_INTERRUPT_STACK` also defines the saved
+  value. See "Interrupt time" in `ARCHITECTURE.md`. Found with the new network sample.
+- The character device, serial and notification samples call the new setup.
+- New sample `samples\ndis`: `OW32NIC.SYS`, a network adapter driver (NDIS 2.0.1 MAC) with a 32-bit core and no
+  hardware: TCP/IP binds it as a second interface, and a pretend neighbour answers ARP and `ping`. With `nicstat.exe`.
+- Character device sample: new check `sscheck.exe` (do all processors run `CALL32` calls on one stack selector?).
+- Documented: several requests and shared data on a disk, and the buffers of file system control calls.
+- All samples have version 0.21.
+
+Tested on 2026-12-01.
+
+**Virtual machine** (ArcaOS 5.1.2 in VirtualBox, one virtual processor), all nine sample drivers loaded and TCP/IP bound
+to the network sample: `sscheck`, `pddtest`, `timertest`, `smptest`, `pcitest vbox`, `idctest`, `ramtest`, `fsc32`,
+`bigtest32`, `usbtest` (without its USB device: no transfer was repeated), `ntftest`, `sertest` (about 96,000 hardware
+interrupts) and `ping` through the network sample. (An earlier build with test code showed `Dos32FlatDS` at privilege
+level 3 each time TCP/IP bound during system start.)
+
+**A computer with four logical processors** (Wi-Fi as its network), with the character device, notification and network
+samples:
+
+- `sscheck`: about 111,000 and, after the other tests, 1.8 million `CALL32` calls on all four processors, all on stack
+  selector 1550h.
+- `pddtest`, `timertest`, `smptest` (about 183,000 task-time `CALL32I` calls on four processors while the timer made
+  159 on the first one) and `ntftest`: passed. No call had to wait for the interrupt stack, so the waiting path of its
+  lock is still untested.
+- Network sample: three starts in a row with TCP/IP bound during system start, `ping` through it after each; on the
+  first of them 8 to 1472 data bytes and 200 pings of 1472 bytes without a loss. The computer's real network kept
+  working.
+- Not run there: hardware interrupts (the serial sample would take over `COM1`) and the other samples.
+
+While testing, the virtual machine also stopped several times with a trap in the audio driver `UNIAUD16`. A control run
+showed that the published 0.20 serial driver triggers the same trap, and it happened once with no OW32DK change
+installed. It did not return after changes to the machine's `CONFIG.SYS`; the cause is not known.
+
 # Release 0.20 (2026-11-26)
 
 Tested on the VM (one virtual processor) with all eight sample drivers loaded (the USB sample without its dongle: no

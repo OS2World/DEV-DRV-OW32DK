@@ -53,6 +53,11 @@ the checksum the core computed, and then runs 2000 rounds of a read and an IOCtl
 then calling the core, then the same while reads and IOCtls keep the core busy for 5 seconds; it always disarms the
 timer. It needs about 15 seconds.
 
+`sscheck.exe [seconds]` (also built by `compile_gcc.cmd`) checks that every processor runs `CALL32` calls on the same
+stack selector, which `CALL32I` relies on (see "Interrupt time" in `doc\ARCHITECTURE.md`). It makes task-time calls
+only, so on a computer with several processors run it **before** `timertest.exe` or `smptest.exe`. It ends with
+`RESULT: all good`, `INCOMPLETE` (the calls did not reach every processor) or `BAD` (do not run the other two).
+
 `smptest.exe [seconds]` calls probe requests (IOCtl functions `0Ah` to `12h`, which never use a request's data as an
 address) from several threads, two for each processor: how many requests are inside the core at once and on which
 processors; a counter under a spinlock and under a mutex; whether another request enters while one waits; that each

@@ -13,6 +13,8 @@ third-party driver kit is included, linked or needed to build it.
 | `samples\ramdisk\src\hdr.asm`, `tail.asm`, the message and parameter code in `ram16.c` | the character device sample and `NDISWDG` (BSD 3-clause) |
 | `samples\pdd\src\hdr.asm`, `tail.asm` | `hdr.asm` and `tail.asm` of `DEV-SAMPLE-DRV-NET-NDISWDG` (BSD 3-clause, Martin Iturbide) |
 | message and parameter code and the INIT request layout in `samples\pdd\src\pdd16.c` | `init.c` and `ndis.h` of the same project |
+| `samples\ndis\src\`: `ndis.h`; INIT, the `PROTOCOL.INI` parsing and the Protocol Manager call in `nic16.c`, and its bind | `ndis.h`, `init.c` and `ndis.c` of `NDISWDG` (BSD 3-clause, Martin Iturbide); the buffer descriptors and request codes added to `ndis.h` are from the specification |
+| `samples\ndis\src\hdr.asm`, `tail.asm`, `nictimer.asm` | `hdr.asm` of `NDISWDG`; `tail.asm` and `timer.asm` of the other samples (BSD 3-clause) |
 | `kit\thunk.asm` | the thunk written for the file system sample (this project's authors) |
 | `samples\ifs\src\` | the 16-bit sample `DEV-SAMPLE-DRV-FILESYS-WatcomIFS` (BSD 3-clause): `sample.c`, `bootmsg.*`, `version.h`, `fsd.h` (its clean-room header, with `FSA_LARGEFILE` added), `sample_exports.lnk`; `core32.c` is new. The sample was first developed as `DEV-SAMPLE-DRV-FILESYS-WatcomIFS32` (not published) and moved here for 0.11. |
 
@@ -20,6 +22,10 @@ third-party driver kit is included, linked or needed to build it.
 
 | Source | License | What was used |
 |---|---|---|
+| 3Com/Microsoft LAN Manager Network Driver Interface Specification 2.0.1 (public specification) | specification | the interface of the network sample: tables, buffer descriptors, primitives, general requests, the bind. IBM's LAN documents and the DDK's network sources and headers were not used. |
+| `DRV-NET-MT7922` by Sigurd Fastenrath | BSD 2-clause | read while planning the network sample, for design ideas: lookahead copied into the 16-bit data segment, indicating only while no lock is held, a lock taken with `XCHG`. **No code of it is copied.** Its network interface code is inside the Drv32 kit, which is not in that repository and was not read. |
+| RFC 826, 791, 792 and 1071 (public) | documentation | ARP, IPv4, ICMP and the checksum in the network sample's core |
+| the descriptor table of the running test system, read by a temporary test build | experiment | that `Dos32FlatDS` has privilege level 3 while the system starts |
 | OS/2 Physical Device Driver Reference (IBM, public documentation) | documentation | the request packets (read, write, generic IOCtl, open, close) and the register interface of `PhysToVirt`. They were written from knowledge of that reference and then confirmed by the tests on the VM; no text or sample code of it was copied. |
 | VBoxSF, the OS/2 shared-folder file system of VirtualBox (`VBoxSF.def`, `VBoxSFA.asm`, `VBoxSFFile.cpp`) | MIT | that a 32-bit IFS keeps the 16-bit `FS_*` entries and thunks into 32-bit code with `KernThunkStackTo32` / `KernThunkStackTo16`, converting 16:16 pointers with `KernSelToFlat`; which `FS32_*` entries it exports; that `FS_ATTRIBUTE` and `FS32_ATTRIBUTE` are one value. `thunk.asm` is written independently. |
 | Arca Noae FAT32 sources and the exFAT driver of OS2World | GPL / LGPL | that unfinished `FS32_*` stubs make a driver unusable once `FS32_ATTRIBUTE` is exported; the names and field order of the find records (`FILEFNDBUF3` and friends) |

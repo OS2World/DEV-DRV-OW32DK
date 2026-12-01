@@ -20,6 +20,7 @@
 #define OP_RECEIVE   4      /* a0 = user buffer 16:16, a1 = size, a2 = result record 16:16 (bytes received)     */
 #define OP_STATS     5      /* a0 = user data 16:16, a1 = length, a2 = struct ow32_ser16 16:16                  */
 /* operation of core_interrupt */
+#define OP_ISETUP       30      /* OW32_INTERRUPT_SETUP, before the interrupt handler is set */
 #define OP_UART_IRQ  20     /* returns 1 if the UART caused the interrupt, 0 if not                             */
 
 /* the IOCtl interface of the device OW32SER$ (generic IOCtl) */

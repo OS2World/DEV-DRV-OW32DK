@@ -7,7 +7,7 @@
 #ifndef OW32_DRVINIT_H_INCLUDED
 #define OW32_DRVINIT_H_INCLUDED
 
-#define VER_STRING "0.20"
+#define VER_STRING "0.21"
 
 typedef unsigned char  BYTE;
 typedef unsigned short WORD;

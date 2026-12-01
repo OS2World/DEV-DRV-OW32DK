@@ -43,6 +43,7 @@ unsigned long core_dispatch(unsigned long op, struct ow32_call *c)
 
     switch (op) {
     case OP_SETUP:
+        OW32_INTERRUPT_SETUP();                 /* before the timer, whose handler uses CALL32I */
         if (!started) {
             started = 1;                        /* before anything that might wait */
             if (!KernAllocSpinLock(&readers)) ready = 1;

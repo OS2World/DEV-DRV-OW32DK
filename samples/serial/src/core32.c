@@ -211,6 +211,7 @@ static unsigned long Stats(struct ow32_call *c)
 unsigned long core_dispatch(unsigned long op, struct ow32_call *pcall)
 {
     switch (op) {
+    case OP_ISETUP:  OW32_INTERRUPT_SETUP(); return 0;
     case OP_OPEN:    return Open(pcall->a[0]);
     case OP_CLOSE:   return Close();
     case OP_SEND:    return Send(pcall);

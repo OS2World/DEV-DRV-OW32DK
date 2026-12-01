@@ -86,7 +86,16 @@ NCFLAGS32 = -i=$(NSRC) -i=$(KIT) -bt=os2 -3 -mf -ecc -s -zl -zc -zq -nt=_TEXT32 
 NOBJS = $(NBIN)\hdr.obj $(NBIN)\ntf16.obj $(NBIN)\evt.obj $(NBIN)\physvirt.obj $(NBIN)\thunk.obj $(NBIN)\intr.obj $(NBIN)\core32.obj $(NBIN)\tail.obj
 NHDRS = $(NSRC)\ntf.h $(NSRC)\drvinit.h $(KIT)\ow32dk.h
 
-all: $(DRV) $(IFS) $(RDRV) $(SDRV) $(DPRV) $(DCLI) $(UDRV) $(NDRV) .SYMBOLIC
+# ---- samples\ndis --------------------------------------------------------------
+MSRC = samples\ndis\src
+MBIN = bin\ndis
+MDRV = $(MBIN)\ow32nic.sys
+MCFLAGS = -i=$(MSRC) -i=$(KIT) -bt=os2 -ms -3 -s -zu -zl -zp1 -zq -wx
+MCFLAGS32 = -i=$(MSRC) -i=$(KIT) -bt=os2 -3 -mf -ecc -s -zl -zc -zq -nt=_TEXT32 -nc=CODE -nd=C32 -wx
+MOBJS = $(MBIN)\hdr.obj $(MBIN)\nic16.obj $(MBIN)\nictimer.obj $(MBIN)\physvirt.obj $(MBIN)\thunk.obj $(MBIN)\intr.obj $(MBIN)\core32.obj $(MBIN)\tail.obj
+MHDRS = $(MSRC)\nic.h $(MSRC)\ndis.h $(MSRC)\version.h $(KIT)\ow32dk.h
+
+all: $(DRV) $(IFS) $(RDRV) $(SDRV) $(DPRV) $(DCLI) $(UDRV) $(NDRV) $(MDRV) .SYMBOLIC
 
 $(DRV): $(OBJS)
 	$(LINK) @<<
@@ -97,7 +106,7 @@ option nodefaultlibs
 option stack=0
 option quiet
 option map=$(BIN)\ow32pdd.map
-option description '@#OS2World:0.20#@OW32DK sample device driver with a 32-bit core'
+option description '@#OS2World:0.21#@OW32DK sample device driver with a 32-bit core'
 segment type CODE PRELOAD EXECUTEREAD SHARED
 segment type DATA PRELOAD SHARED
 import DOSWRITE DOSCALLS.138
@@ -190,7 +199,7 @@ option nodefaultlibs
 option stack=0
 option quiet
 option map=$(IBIN)\sample32.map
-option description '@#OS2World:0.20#@OW32DK sample file system with a 32-bit core'
+option description '@#OS2World:0.21#@OW32DK sample file system with a 32-bit core'
 segment type CODE PRELOAD EXECUTEREAD SHARED
 segment type DATA PRELOAD SHARED
 import DOSWRITE DOSCALLS.138
@@ -239,7 +248,7 @@ option nodefaultlibs
 option stack=0
 option quiet
 option map=$(RBIN)\ow32ram.map
-option description '@#OS2World:0.20#@OW32DK sample RAM disk with a 32-bit core'
+option description '@#OS2World:0.21#@OW32DK sample RAM disk with a 32-bit core'
 segment type CODE PRELOAD EXECUTEREAD SHARED
 segment type DATA PRELOAD SHARED
 import DOSWRITE DOSCALLS.138
@@ -300,7 +309,7 @@ option nodefaultlibs
 option stack=0
 option quiet
 option map=$(SBIN)\ow32ser.map
-option description '@#OS2World:0.20#@OW32DK sample serial port driver with a 32-bit core'
+option description '@#OS2World:0.21#@OW32DK sample serial port driver with a 32-bit core'
 segment type CODE PRELOAD EXECUTEREAD SHARED
 segment type DATA PRELOAD SHARED
 import DOSWRITE DOSCALLS.138
@@ -381,7 +390,7 @@ import KernSelToFlat KEE.66
 import KernThunkStackTo16 KEE.40
 import KernThunkStackTo32 KEE.41
 option map=$(DBIN)\ow32idcp.map
-option description '@#OS2World:0.20#@OW32DK IDC sample, provider'
+option description '@#OS2World:0.21#@OW32DK IDC sample, provider'
 file $(DBIN)\prov.obj
 file $(DBIN)\prov16.obj
 file $(DBIN)\thunk.obj
@@ -409,7 +418,7 @@ import KernSelToFlat KEE.66
 import KernThunkStackTo16 KEE.40
 import KernThunkStackTo32 KEE.41
 option map=$(DBIN)\ow32idcc.map
-option description '@#OS2World:0.20#@OW32DK IDC sample, client'
+option description '@#OS2World:0.21#@OW32DK IDC sample, client'
 file $(DBIN)\clhdr.obj
 file $(DBIN)\cli16.obj
 file $(DBIN)\clidc.obj
@@ -478,7 +487,7 @@ option nodefaultlibs
 option stack=0
 option quiet
 option map=$(UBIN)\ow32usb.map
-option description '@#OS2World:0.20#@OW32DK USB client sample with a 32-bit core'
+option description '@#OS2World:0.21#@OW32DK USB client sample with a 32-bit core'
 segment type CODE PRELOAD EXECUTEREAD SHARED
 segment type DATA PRELOAD SHARED
 import DOSWRITE DOSCALLS.138
@@ -532,7 +541,7 @@ option nodefaultlibs
 option stack=0
 option quiet
 option map=$(NBIN)\ow32ntf.map
-option description '@#OS2World:0.20#@OW32DK waiting and notification sample'
+option description '@#OS2World:0.21#@OW32DK waiting and notification sample'
 segment type CODE PRELOAD EXECUTEREAD SHARED
 segment type DATA PRELOAD SHARED
 import DOSWRITE DOSCALLS.138
@@ -597,6 +606,76 @@ $(NBIN)\core32.obj: $(NSRC)\core32.c $(NHDRS)
 	@if not exist $(NBIN) mkdir $(NBIN)
 	$(CC32) $(NCFLAGS32) -fo=$@ $(NSRC)\core32.c
 
+$(MDRV): $(MOBJS)
+	$(LINK) @<<
+format os2 lx phys
+name $(MDRV)
+option mixed1632
+option nodefaultlibs
+option stack=0
+option quiet
+option map=$(MBIN)\ow32nic.map
+option description '@#OS2World:0.21#@OW32DK sample network adapter driver (NDIS 2.0.1 MAC) with a 32-bit core'
+segment type CODE PRELOAD EXECUTEREAD SHARED
+segment type DATA PRELOAD SHARED
+library $(WATCOM)\lib286\os2\os2.lib
+import Dos32FlatCS DOSCALLS.369
+import Dos32FlatDS DOSCALLS.370
+import _KernCopyOut KEE.51
+import _KernSelToFlat KEE.66
+import KernSelToFlat KEE.66
+import KernThunkStackTo16 KEE.40
+import KernThunkStackTo32 KEE.41
+file $(MBIN)\hdr.obj
+file $(MBIN)\nic16.obj
+file $(MBIN)\nictimer.obj
+file $(MBIN)\physvirt.obj
+file $(MBIN)\thunk.obj
+file $(MBIN)\intr.obj
+file $(MBIN)\core32.obj
+file $(MBIN)\tail.obj
+<<
+
+$(MBIN)\hdr.obj: $(MSRC)\hdr.asm
+	@if not exist bin mkdir bin
+	@if not exist $(MBIN) mkdir $(MBIN)
+	$(ASM) $(AFLAGS) -fo=$@ $(MSRC)\hdr.asm
+
+$(MBIN)\tail.obj: $(MSRC)\tail.asm
+	@if not exist bin mkdir bin
+	@if not exist $(MBIN) mkdir $(MBIN)
+	$(ASM) $(AFLAGS) -fo=$@ $(MSRC)\tail.asm
+
+$(MBIN)\nictimer.obj: $(MSRC)\nictimer.asm
+	@if not exist bin mkdir bin
+	@if not exist $(MBIN) mkdir $(MBIN)
+	$(ASM) $(AFLAGS) -fo=$@ $(MSRC)\nictimer.asm
+
+$(MBIN)\physvirt.obj: $(KIT)\physvirt.asm
+	@if not exist bin mkdir bin
+	@if not exist $(MBIN) mkdir $(MBIN)
+	$(ASM) $(AFLAGS) -fo=$@ $(KIT)\physvirt.asm
+
+$(MBIN)\thunk.obj: $(KIT)\thunk.asm
+	@if not exist bin mkdir bin
+	@if not exist $(MBIN) mkdir $(MBIN)
+	$(ASM) $(AFLAGS) -fo=$@ $(KIT)\thunk.asm
+
+$(MBIN)\intr.obj: $(KIT)\intr.asm
+	@if not exist bin mkdir bin
+	@if not exist $(MBIN) mkdir $(MBIN)
+	$(ASM) $(AFLAGS) -fo=$@ $(KIT)\intr.asm
+
+$(MBIN)\nic16.obj: $(MSRC)\nic16.c $(MHDRS)
+	@if not exist bin mkdir bin
+	@if not exist $(MBIN) mkdir $(MBIN)
+	$(CC) $(MCFLAGS) -fo=$@ $(MSRC)\nic16.c
+
+$(MBIN)\core32.obj: $(MSRC)\core32.c $(MHDRS)
+	@if not exist bin mkdir bin
+	@if not exist $(MBIN) mkdir $(MBIN)
+	$(CC32) $(MCFLAGS32) -fo=$@ $(MSRC)\core32.c
+
 clean: .SYMBOLIC
 	@if exist bin\pdd\*.* del /q bin\pdd\*.* > nul
 	@if exist bin\pdd rmdir bin\pdd
@@ -612,4 +691,6 @@ clean: .SYMBOLIC
 	@if exist bin\usb rmdir bin\usb
 	@if exist bin\notify\*.* del /q bin\notify\*.* > nul
 	@if exist bin\notify rmdir bin\notify
+	@if exist bin\ndis\*.* del /q bin\ndis\*.* > nul
+	@if exist bin\ndis rmdir bin\ndis
 	@if exist bin rmdir bin

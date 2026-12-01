@@ -40,7 +40,16 @@ extern unsigned long KernSelToFlat(unsigned long addr16);
    must not block, and must not call KernVMAlloc or a mutex; it may not use CALL32 or ow32_call16. */
 #define OW32_ISTACK_BYTES 4096              /* keep equal to intr.asm */
 #define OW32_INTERRUPT_STACK  unsigned char ow32_istack[OW32_ISTACK_BYTES]; \
-    volatile unsigned long ow32_istack_lock; volatile unsigned long ow32_istack_waits
+    volatile unsigned long ow32_istack_lock; volatile unsigned long ow32_istack_waits; \
+    volatile unsigned long ow32_istack_ss
+/* The stack selector that CALL32I loads.  It cannot be Dos32FlatDS: while the system starts, that selector has
+   privilege level 3 and loading it into SS traps.  The one the kernel gives a CALL32 call can be used.  So the core
+   must run OW32_INTERRUPT_SETUP() inside core_dispatch (CALL32, task time) BEFORE the driver arms a timer or
+   interrupt handler or otherwise uses CALL32I.  Until then CALL32I does nothing and returns 0. */
+extern volatile unsigned long ow32_istack_ss;
+unsigned long ow32_get_ss(void);
+#pragma aux ow32_get_ss = "xor eax, eax" "mov ax, ss" value [eax] modify exact [eax];
+#define OW32_INTERRUPT_SETUP()  ((void)(ow32_istack_ss = ow32_get_ss()))
 extern volatile unsigned long ow32_istack_waits;        /* calls that found the stack taken by another processor */
 unsigned long core_interrupt(unsigned long op);
 

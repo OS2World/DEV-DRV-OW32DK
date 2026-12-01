@@ -188,6 +188,7 @@ static WORD doIoctl(RPIOCTL __far *io)
     case SER_OPEN:
         closePort();
         parmByte = (io->parm != 0 && io->parmLen >= 1) ? *(BYTE __far *)io->parm : 0;
+        CALL32(OP_ISETUP, (struct ow32_call __far *)&cb);   /* the handler uses CALL32I */
         ser16.irqRc = SETIRQ();             /* the handler first: the chip may interrupt as soon as it is enabled */
         if (ser16.irqRc != 0)
             return ST_DONE | ST_ERROR | ERR_GENERAL;

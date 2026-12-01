@@ -99,6 +99,7 @@ typedef struct {
 /* ---- state ---------------------------------------------------------------- */
 void (__far *Device_Help)(void);        /* filled by INIT, used by devhlp.asm       */
 static struct ow32_call cb;             /* shared: CALL32 copies it on entry to the core */
+static unsigned short interruptReady;   /* OW32_INTERRUPT_SETUP done for the SMP probe   */
 static struct ow32_stats stats;
 unsigned long tick16;                   /* counted by the timer handler (timer.asm) */
 unsigned short timerMode;               /* 0 off, 1 or 2 (timer.asm reads it)       */
@@ -111,6 +112,7 @@ static WORD timerCommand(WORD mode)     /* arm (1, 2) or disarm (0) the timer ha
     if (mode == 0) {
         if (timerMode != 0) { rc = RESETTIMER(); timerMode = 0; }
     } else if (timerMode == 0) {
+        CALL32(OP_ISETUP, (struct ow32_call __far *)&cb);   /* before the handler can use CALL32I */
         timerMode = mode;
         rc = SETTIMER();
         if (rc) timerMode = 0;
@@ -338,7 +340,16 @@ static WORD doIoctl(RPIOCTL __far *io)
         result = CALL32(OP_SMP_MUTEXWAIT, (struct ow32_call __far *)&cb);
         return result == 0 ? ST_DONE : (ST_DONE | ST_ERROR | ERR_GENERAL);
     case OW32_SMP_ICALL:                /* competes with the timer handler on other processors */
+        if (!interruptReady) {
+            CALL32(OP_ISETUP, (struct ow32_call __far *)&cb);
+            interruptReady = 1;
+        }
         return CALL32I(OP_TASKTICK) == 0 ? ST_DONE : (ST_DONE | ST_ERROR | ERR_GENERAL);
+    case OW32_SMP_SSCHECK:
+        cb.a[0] = OW32_FP(io->data);
+        cb.a[1] = io->dataLen;
+        result = CALL32(OP_SMP_SSCHECK, (struct ow32_call __far *)&cb);
+        break;
     case OW32_SMP_ISTATS:
         cb.a[0] = OW32_FP(io->data);
         cb.a[1] = io->dataLen;

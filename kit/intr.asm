@@ -23,6 +23,7 @@ extrn _core_interrupt : near
 extrn _ow32_istack : byte
 extrn _ow32_istack_lock : dword
 extrn _ow32_istack_waits : dword
+extrn _ow32_istack_ss : dword
 
 OW32_ISTACK_BYTES equ 4096              ; keep equal to ow32dk.h
 
@@ -69,6 +70,13 @@ istub:
         mov     ds, ax
         mov     es, ax
 
+        ; The stack selector is the one a CALL32 call ran on, saved by OW32_INTERRUPT_SETUP.  Dos32FlatDS cannot be
+        ; used for SS: while the system starts it has privilege level 3.  Nothing saved yet: do nothing, return 0.
+        mov     ebx, dword ptr [_ow32_istack_ss]        ; (the caller's EBX is saved)
+        xor     eax, eax
+        test    ebx, ebx
+        jz      go_back
+
         lock bts dword ptr [_ow32_istack_lock], 0       ; take the stack (interrupts are off here)
         jnc     short stack_taken
         lock inc dword ptr [_ow32_istack_waits]
@@ -81,8 +89,7 @@ stack_busy:
 stack_taken:
         mov     edx, ss                 ; the interrupted stack ...
         mov     ecx, esp
-        mov     ax, Dos32FlatDS
-        mov     ss, ax                  ; (the processor holds off interrupts for the next instruction)
+        mov     ss, bx                  ; (the processor holds off interrupts for the next instruction)
         mov     esp, offset _ow32_istack + OW32_ISTACK_BYTES
         push    edx                     ; ... saved on the private stack
         push    ecx
@@ -96,6 +103,7 @@ stack_taken:
         mov     esp, ecx
         mov     dword ptr [_ow32_istack_lock], 0        ; off the private stack: release it (EAX = result)
 
+go_back:
         db      66h, 0eah               ; jmp far 16:16 back
         dw      offset iret16
         dw      seg iret16

@@ -426,9 +426,29 @@ static unsigned long DoIntrStats(struct ow32_call *c)
     return KernCopyOut(OW32_FLAT(c->a[0]), &intr, sizeof intr) ? ERR_FAILED : 0;
 }
 
+static struct ow32_stackstats stacks;
+
+unsigned long CpuId1(void);                 /* CPUID leaf 1, EBX: the APIC id is in bits 24 to 31 */
+#pragma aux CpuId1 = "mov eax, 1" 0x0f 0xa2 value [ebx] modify exact [eax ebx ecx edx];
+
+static void StackCheck(void)
+{
+    unsigned long ss = ow32_get_ss(), id = CpuId1() >> 24;
+
+    if (stacks.calls++ == 0)
+        stacks.selector = ss;
+    else if (ss != stacks.selector) {
+        stacks.different++;
+        stacks.other = ss;
+    }
+    if (id < 32)
+        stacks.cpuMask |= 1UL << id;
+}
+
 unsigned long core_dispatch(unsigned long op, struct ow32_call *pcall)
 {
     coreCalls++;
+    StackCheck();
     if (!started) {
         started = 1;                        /* before anything that can wait */
         CoreSetup();
@@ -452,8 +472,12 @@ unsigned long core_dispatch(unsigned long op, struct ow32_call *pcall)
     case OP_SMP_MUTEX: return DoSmpProbe(op);
     case OP_SMP_RESET: return DoSmpReset();
     case OP_SMP_STATS: return DoSmpStats(pcall);
+    case OP_ISETUP:    OW32_INTERRUPT_SETUP(); return 0;
     case OP_SMP_ARGS:  return DoSmpArgs(pcall);
     case OP_SMP_ISTATS: return DoIntrStats(pcall);
+    case OP_SMP_SSCHECK:
+        if (pcall->a[1] < sizeof stacks) return ERR_FAILED;
+        return KernCopyOut(OW32_FLAT(pcall->a[0]), &stacks, sizeof stacks) ? ERR_FAILED : 0;
     case OP_SMP_MUTEXWAIT: return DoSmpMutexWait();
     }
     return ERR_FAILED;

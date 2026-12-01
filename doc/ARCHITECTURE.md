@@ -56,6 +56,9 @@ Each of these cost a trap or a hang, or was found before one.
    object with the end markers last, with the data marker in a segment of its own.
 9. KEE imports have a leading underscore for the C side (`_KernCopyOut`) and none for assembler
    (`KernThunkStackTo32`).
+10. **A driver that uses `CALL32I` runs `OW32_INTERRUPT_SETUP()` first,** in `core_dispatch` (so through `CALL32`, at
+    task time), before it arms the timer or interrupt handler. Without it `CALL32I` does nothing and returns 0. A
+    hardware interrupt that is not claimed for that reason may repeat for ever.
 
 ## Several requests at once
 
@@ -80,6 +83,13 @@ wait the record could hold another request's arguments: in the probe, 1100 of 12
   and call `CALL32` directly, with nothing in between that can wait.
 - **Everything else that is shared is the driver's job:** static buffers and variables in both halves. Use the
   stack (it is small), a mutex, or one buffer per request.
+- **A buffer per request does not protect data that requests share on a disk or device.** Two requests read the same
+  disk block, each into its own buffer; each changes a different entry in it; each writes the whole block back. The
+  second write undoes the first change, although no memory was shared. Hold a lock (a mutex) over the whole read,
+  change and write, including the time spent waiting, and have every path that changes that data take the same lock.
+  Seen in our exFAT file system (16-bit code, which waits for the disk in the same way): threads creating and replacing
+  files in one folder lost each other's folder entries, so disk space was never freed. Each file still read back
+  correctly, so only a check of the whole disk showed it.
 - **One-time setup:** mark it as started before the first thing that can wait, or allocate into local variables and
   publish only if no other request has done so meanwhile (the RAM disk sample).
 - **`PhysToVirt`:** its result is temporary. Nothing may wait between the call and the use of the address, so do any
@@ -116,13 +126,35 @@ A driver that links `kit\intr.asm` can call from a 16-bit interrupt-time handler
 16-bit handler:  CALL32I(op);            (far pascal)
 core (32 bit):   unsigned long core_interrupt(unsigned long op);
 core, once:      OW32_INTERRUPT_STACK;
+core, first:     OW32_INTERRUPT_SETUP();    (inside core_dispatch, before the handler is armed)
 ```
+
+### Which stack selector (new in 0.21)
+
+Up to 0.20 `CALL32I` loaded `Dos32FlatDS` into SS. **That traps while the system is starting** (trap 000D, error
+code 0160, in `intr.asm` on `mov ss`). Reading the descriptor table from a driver showed why:
+
+| Selector (kernel 14.204 SMP) | when TCP/IP bound, during system start | after the start |
+|---|---|---|
+| `Dos32FlatDS` (0160h) | data, flat, **privilege level 3** | data, flat, privilege level 0 |
+| SS during a `CALL32` call (1550h there) | data, flat, privilege level 0 | the same |
+
+The processor accepts only a selector of its own privilege level in SS. Loading `Dos32FlatDS` into DS and ES works
+at both times. The earlier samples armed their handlers only when a program asked, long after the start, so they never
+met it; a network or disk driver is called while the system starts.
+
+So the core saves the selector that `KernThunkStackTo32` gave a `CALL32` call (`OW32_INTERRUPT_SETUP`), and
+`CALL32I` loads that one. It is saved on one processor and used on any, which assumes that all processors use the same
+selector. `samples\pdd\test\sscheck.exe` checks this with task-time calls only; run it on a new kind of computer or
+kernel before arming anything. On 2026-12-01 it passed on one virtual processor and on a computer with four logical
+processors (1550h on all of them).
 
 At interrupt time the processor is not on a program's kernel stack, so `CALL32I` does **not** use
 `KernThunkStackTo32`. It disables interrupts, enters the flat code segment, takes the stack lock, remembers SS:ESP,
 switches to the core's
 private flat stack (`mov ss` then `mov esp`, which the processor keeps together), calls `core_interrupt`, switches
-back to exactly the same SS:ESP, returns to 16-bit code and restores the flags.
+back to exactly the same SS:ESP, returns to 16-bit code and restores the flags. The selector it loads into SS is the one
+described above.
 
 - `core_interrupt` runs with interrupts off on a 4 KB stack: keep it short, never block, no `KernVMAlloc`, no mutex,
   no `CALL32` or `ow32_call16`.
@@ -262,6 +294,13 @@ not required.
   to 4 GB - 1), 22 `sfi_position` (clamp), 42 and 46 `sfi_sizel` (64 bit), 50 and 54 `sfi_positionl`.
 - `FS_FINDFIRST` fills the same records as 16-bit file systems (levels 1, 2, 11, 12). When the kernel passes the flag
   `FIND_POSITION`, every record starts with a 4-byte position; without it the name shifts by four bytes.
+- **Check the buffers of every control call you add to `FS_FSCTL`.** Any program can call it with `DosFSCtl` (by the
+  name of the file system), with any function number, and without a buffer or with one that is too short. Before a
+  function uses a parameter or data buffer, check that the length covers everything it will read or write, and that
+  the caller may access that memory (in 16-bit code with `FSH_PROBEBUF`; in the 32-bit core move the data with
+  `KernCopyIn` / `KernCopyOut` and test their result). In our exFAT file system, a private function called without a
+  parameter buffer read through a null pointer and stopped the system (trap 000D). The one function of the sample
+  (0x8001) uses no buffer.
 
 ## Next steps for the kit
 

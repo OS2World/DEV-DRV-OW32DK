@@ -15,8 +15,10 @@ gcc -Zomf -O1 -Wall -o pcitest.exe pcitest.c >> compile_gcc.log 2>&1
 if errorlevel 1 goto failed
 gcc -Zomf -O1 -Wall -o smptest.exe smptest.c >> compile_gcc.log 2>&1
 if errorlevel 1 goto failed
-echo OK: pddtest.exe timertest.exe pcitest.exe smptest.exe
-dir pddtest.exe timertest.exe pcitest.exe smptest.exe
+gcc -Zomf -O1 -Wall -o sscheck.exe sscheck.c >> compile_gcc.log 2>&1
+if errorlevel 1 goto failed
+echo OK: pddtest.exe timertest.exe pcitest.exe smptest.exe sscheck.exe
+dir pddtest.exe timertest.exe pcitest.exe smptest.exe sscheck.exe
 exit 0
 :failed
 type compile_gcc.log
