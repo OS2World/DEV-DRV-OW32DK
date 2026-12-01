@@ -24,6 +24,12 @@ unsigned char ow32_inb(unsigned short port);
 void ow32_outb(unsigned short port, unsigned char value);
 #pragma aux ow32_outb = "out dx, al" parm [dx] [al] modify exact [];
 
+unsigned short ow32_inw(unsigned short port);
+#pragma aux ow32_inw = "in ax, dx" parm [dx] value [ax] modify exact [ax];
+
+void ow32_outw(unsigned short port, unsigned short value);
+#pragma aux ow32_outw = "out dx, ax" parm [dx] [ax] modify exact [];
+
 #define OW32_PCI_ADDRESS  0x0CF8
 #define OW32_PCI_DATA     0x0CFC
 
@@ -37,6 +43,20 @@ static __inline unsigned long ow32_pci_read32(unsigned long bus, unsigned long d
     value = ow32_inl(OW32_PCI_DATA);
     ow32_outl(OW32_PCI_ADDRESS, saved);
     return value;
+}
+
+/* Write a 32-bit register of the configuration space.  The same rules as for reading, and more care: the command
+   register (offset 04h) and the status register share one dword, and writing ONEs to status bits CLEARS them, so
+   write the status half as ZEROs.  Change only the bits you must; never size or move BARs of a running system. */
+static __inline void ow32_pci_write32(unsigned long bus, unsigned long dev, unsigned long fn, unsigned long reg,
+                                      unsigned long value)
+{
+    unsigned long saved;
+
+    saved = ow32_inl(OW32_PCI_ADDRESS);
+    ow32_outl(OW32_PCI_ADDRESS, 0x80000000UL | (bus << 16) | (dev << 11) | (fn << 8) | (reg & 0xFCUL));
+    ow32_outl(OW32_PCI_DATA, value);
+    ow32_outl(OW32_PCI_ADDRESS, saved);
 }
 
 #endif

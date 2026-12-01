@@ -1,3 +1,14 @@
+# Next release (not released yet)
+
+- New sample `samples\pcidma`: `OW32DMA.SYS`, a PCI device driven from the 32-bit core. Bus mastering, contiguous
+  DMA memory (`KernVMAlloc` with `OW32_VMA_CONTIG`), descriptor rings, and a shared PCI interrupt (`SetIRQ`,
+  `CALL32I`, `core_interrupt`), with the PCnet card of a virtual machine in its internal loopback: nothing reaches a
+  network. With `dmatest.exe` (three steps: identify, DMA polled, DMA with the interrupt).
+- Kit: `kit\ow32pci.h` gets `ow32_inw`, `ow32_outw` and `ow32_pci_write32`.
+- Tested on 2026-12-01 in the ArcaOS 5.1.2 virtual machine (VirtualBox 7.2, one virtual processor): 227 frames of 60
+  to 1514 bytes through the loopback by polling and 50 with the interrupt (50 transmit and 50 receive interrupts),
+  the same in several runs in a row. Not tested on real hardware or on several processors.
+
 # Release 0.21 (2026-12-01)
 
 **If a driver built with OW32DK 0.20 or older uses `CALL32I`, change it and rebuild it:** it traps if the call comes

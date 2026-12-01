@@ -95,7 +95,16 @@ MCFLAGS32 = -i=$(MSRC) -i=$(KIT) -bt=os2 -3 -mf -ecc -s -zl -zc -zq -nt=_TEXT32 
 MOBJS = $(MBIN)\hdr.obj $(MBIN)\nic16.obj $(MBIN)\nictimer.obj $(MBIN)\physvirt.obj $(MBIN)\thunk.obj $(MBIN)\intr.obj $(MBIN)\core32.obj $(MBIN)\tail.obj
 MHDRS = $(MSRC)\nic.h $(MSRC)\ndis.h $(MSRC)\version.h $(KIT)\ow32dk.h
 
-all: $(DRV) $(IFS) $(RDRV) $(SDRV) $(DPRV) $(DCLI) $(UDRV) $(NDRV) $(MDRV) .SYMBOLIC
+# ---- samples\pcidma ------------------------------------------------------------
+GSRC = samples\pcidma\src
+GBIN = bin\pcidma
+GDRV = $(GBIN)\ow32dma.sys
+GCFLAGS = -i=$(GSRC) -i=$(KIT) -bt=os2 -ms -3 -s -zu -zl -zp1 -zq -wx
+GCFLAGS32 = -i=$(GSRC) -i=$(KIT) -bt=os2 -3 -mf -ecc -s -zl -zc -zq -nt=_TEXT32 -nc=CODE -nd=C32 -wx
+GOBJS = $(GBIN)\hdr.obj $(GBIN)\dma16.obj $(GBIN)\irq.obj $(GBIN)\intr.obj $(GBIN)\thunk.obj $(GBIN)\core32.obj $(GBIN)\tail.obj
+GHDRS = $(GSRC)\dma.h $(GSRC)\drvinit.h $(KIT)\ow32dk.h $(KIT)\ow32pci.h
+
+all: $(DRV) $(IFS) $(RDRV) $(SDRV) $(DPRV) $(DCLI) $(UDRV) $(NDRV) $(MDRV) $(GDRV) .SYMBOLIC
 
 $(DRV): $(OBJS)
 	$(LINK) @<<
@@ -676,6 +685,76 @@ $(MBIN)\core32.obj: $(MSRC)\core32.c $(MHDRS)
 	@if not exist $(MBIN) mkdir $(MBIN)
 	$(CC32) $(MCFLAGS32) -fo=$@ $(MSRC)\core32.c
 
+$(GDRV): $(GOBJS)
+	$(LINK) @<<
+format os2 lx phys
+name $(GDRV)
+option mixed1632
+option nodefaultlibs
+option stack=0
+option quiet
+option map=$(GBIN)\ow32dma.map
+option description '@#OS2World:0.21#@OW32DK sample PCI and DMA device driver with a 32-bit core'
+segment type CODE PRELOAD EXECUTEREAD SHARED
+segment type DATA PRELOAD SHARED
+library $(WATCOM)\lib286\os2\os2.lib
+import Dos32FlatCS DOSCALLS.369
+import Dos32FlatDS DOSCALLS.370
+import _KernCopyIn KEE.50
+import _KernCopyOut KEE.51
+import _KernSelToFlat KEE.66
+import KernSelToFlat KEE.66
+import KernThunkStackTo16 KEE.40
+import KernThunkStackTo32 KEE.41
+import _KernVMAlloc KEE.60
+import _KernVMFree KEE.61
+import _KernAllocSpinLock KEE.10
+import _KernAcquireSpinLock KEE.12
+import _KernReleaseSpinLock KEE.13
+file $(GBIN)\hdr.obj
+file $(GBIN)\dma16.obj
+file $(GBIN)\irq.obj
+file $(GBIN)\intr.obj
+file $(GBIN)\thunk.obj
+file $(GBIN)\core32.obj
+file $(GBIN)\tail.obj
+<<
+
+$(GBIN)\hdr.obj: $(GSRC)\hdr.asm
+	@if not exist bin mkdir bin
+	@if not exist $(GBIN) mkdir $(GBIN)
+	$(ASM) $(AFLAGS) -fo=$@ $(GSRC)\hdr.asm
+
+$(GBIN)\tail.obj: $(GSRC)\tail.asm
+	@if not exist bin mkdir bin
+	@if not exist $(GBIN) mkdir $(GBIN)
+	$(ASM) $(AFLAGS) -fo=$@ $(GSRC)\tail.asm
+
+$(GBIN)\thunk.obj: $(KIT)\thunk.asm
+	@if not exist bin mkdir bin
+	@if not exist $(GBIN) mkdir $(GBIN)
+	$(ASM) $(AFLAGS) -fo=$@ $(KIT)\thunk.asm
+
+$(GBIN)\irq.obj: $(GSRC)\irq.asm
+	@if not exist bin mkdir bin
+	@if not exist $(GBIN) mkdir $(GBIN)
+	$(ASM) $(AFLAGS) -fo=$@ $(GSRC)\irq.asm
+
+$(GBIN)\intr.obj: $(KIT)\intr.asm
+	@if not exist bin mkdir bin
+	@if not exist $(GBIN) mkdir $(GBIN)
+	$(ASM) $(AFLAGS) -fo=$@ $(KIT)\intr.asm
+
+$(GBIN)\dma16.obj: $(GSRC)\dma16.c $(GHDRS)
+	@if not exist bin mkdir bin
+	@if not exist $(GBIN) mkdir $(GBIN)
+	$(CC) $(GCFLAGS) -fo=$@ $(GSRC)\dma16.c
+
+$(GBIN)\core32.obj: $(GSRC)\core32.c $(GHDRS)
+	@if not exist bin mkdir bin
+	@if not exist $(GBIN) mkdir $(GBIN)
+	$(CC32) $(GCFLAGS32) -fo=$@ $(GSRC)\core32.c
+
 clean: .SYMBOLIC
 	@if exist bin\pdd\*.* del /q bin\pdd\*.* > nul
 	@if exist bin\pdd rmdir bin\pdd
@@ -693,4 +772,6 @@ clean: .SYMBOLIC
 	@if exist bin\notify rmdir bin\notify
 	@if exist bin\ndis\*.* del /q bin\ndis\*.* > nul
 	@if exist bin\ndis rmdir bin\ndis
+	@if exist bin\pcidma\*.* del /q bin\pcidma\*.* > nul
+	@if exist bin\pcidma rmdir bin\pcidma
 	@if exist bin rmdir bin

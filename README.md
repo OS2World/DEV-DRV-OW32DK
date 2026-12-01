@@ -34,6 +34,7 @@ A driver built with it is one mixed module: a thin 16-bit part, because the kern
 | [`samples\usb\`](samples/usb/README.md) | `OW32USB.SYS`, a USB client driver: registers with the USB system, follows one device and reads its descriptor; the 32-bit core decodes it |
 | [`samples\ifs\`](samples/ifs/README.md) | `SAMPLE32.IFS`, a file system with a 32-bit core that serves a 6000 MB file: 64-bit seeks, reads and writes over 4 GB, directory and information calls |
 | [`samples\ndis\`](samples/ndis/README.md) | `OW32NIC.SYS`, a network adapter driver (NDIS 2.0.1 MAC) with no hardware: TCP/IP binds it as a second interface and `ping` is answered by a pretend neighbour in the 32-bit core |
+| [`samples\pcidma\`](samples/pcidma/README.md) | `OW32DMA.SYS`: a PCI device driven from the 32-bit core: bus mastering, contiguous DMA memory, descriptor rings and a shared PCI interrupt, with the PCnet card of a virtual machine in its internal loopback |
 | `doc\` | architecture and rules, provenance, changes |
 
 ## Using the kit in a driver
@@ -84,9 +85,10 @@ them: a bad driver can stop the boot (reset, Alt+F1, copy the backup over `C:\CO
   time the samples call `ProcRun` and `ArmCtxHook` from 16-bit code; calling down from the core at interrupt time is
   not possible with this kit. Most other services are untried.
 - **Spinlock contention.** The mutex has been tested with requests competing for it; the spinlock never was.
-- **Most hardware features.** One non-shared ISA interrupt works (`samples\serial`), PCI configuration space and
-  device registers can be read (`kit\ow32pci.h`, `KernVMAlloc` with `OW32_VMA_PHYS`); shared and PCI interrupts,
-  writing to PCI devices and DMA are not tried.
+- **Most hardware features.** One non-shared ISA interrupt works (`samples\serial`), PCI configuration space can
+  be read and its command register written, device registers can be read (`kit\ow32pci.h`, `KernVMAlloc` with
+  `OW32_VMA_PHYS`). Bus-master DMA with contiguous memory and a shared PCI interrupt work with one virtual PCI device
+  in VirtualBox (`samples\pcidma`); no real PCI device was tried, and memory-mapped device registers were only read.
 - **Interrupts on several processors.** A lock guards the single interrupt stack, but no test made two processors
   want it at once, so the lock's waiting path has not run. No hardware interrupt was tried on several processors. The stack
   selector rule of 0.21 held on one computer with four logical processors; check others with `sscheck.exe`.

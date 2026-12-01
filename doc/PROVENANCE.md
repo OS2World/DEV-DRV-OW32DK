@@ -47,6 +47,9 @@ third-party driver kit is included, linked or needed to build it.
 | USB 2.0 specification (public) | documentation | the setup packet, `GET_DESCRIPTOR` and the device, configuration, interface and endpoint descriptors |
 | `kee.h` and the `VMDHA_*` values in `DEVHLP32.H` of the LXAPI32 kit | `kee.h`: released to the public domain (its own header) | signatures of `KernVMAlloc`, the spinlock and mutex functions, the lock types, the memory flag values; the note that the lock "free" functions do nothing. The declarations in `ow32dk.h` are written for the kit. |
 | link makefiles (`tools\*.drv`) of `DRV-NET-Multimac`, seen shortly before the kit was started, while checking whether those drivers are 32-bit | GPL | they confirm that a mixed 16/32-bit device driver is linked as `format os2 lx phys` with `option mixed1632`, which the exFAT and sample file systems already used; no code was copied |
+| AMD *Am79C970A PCnet-PCI II* data sheet, publication 19436 (public) | documentation | the PCI sample: the I/O register map and word I/O mode, CSR0/1/2/4/15/58, BCR20, the initialization block, the receive and transmit descriptors of "SWSTYLE 2", the loopback modes; facts only. No code of the VirtualBox emulation of this chip is used. Its source (GPL, VirtualBox 5.2.44) was read once, only to find out why received frames were dropped while the adapter was not attached to a network; the driver follows the data sheet. |
+| PCI Local Bus Specification (public) | documentation | the PCI sample: configuration mechanism #1, the command and status registers (status bits are cleared by writing ONEs), bus mastering |
+| `samples\pcidma\src\irq.asm`, `hdr.asm`, `tail.asm`, `drvinit.h` | the serial sample, the character device sample and `NDISWDG` (BSD 3-clause) |
 
 IBM Toolkit or DDK headers were not used for the file system sample: `fsd.h` is clean-room, and the 64-bit open-file
 offsets and record details were confirmed by experiment.

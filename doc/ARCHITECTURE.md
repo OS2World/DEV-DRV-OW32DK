@@ -207,15 +207,28 @@ also means that **the spinning path of the lock has never run.**
 
 - **Configuration space:** `kit\ow32pci.h` reads it from the core with configuration mechanism #1 (ports `0xCF8` and
   `0xCFC`). Do each access while holding a spinlock (interrupts off); the previous address value is restored. Other
-  drivers do not use your lock, so on several processors an access could still collide with theirs. The kit does not
-  write configuration space; do not size BARs by writing them in a running system.
+  drivers do not use your lock, so on several processors an access could still collide with theirs.
+  `ow32_pci_write32` writes it (the PCI sample uses it to turn bus mastering on and off): status bits are cleared by
+  writing ONEs, so write the status half of the command dword as ZEROs. Do not size BARs by writing them in a running
+  system.
 - **Device registers:** `KernVMAlloc(size, OW32_VMA_PHYS, &lin, &physVar, 0)` maps the physical address in
   `physVar` (page aligned; add the offset inside the page yourself). Access them through a `volatile` pointer. Free the
   mapping with `KernVMFree`. It may block: task time only.
 - **Memory BARs:** bit 0 clear; bits 1 and 2 = `10b` means a 64-bit BAR, whose upper half is in the next one.
 - **Reading is not always harmless:** some device registers change state when read. The sample reads only fixed
   capability and version registers, so it can look at devices that other drivers are using.
-- Tested only by reading. Writing registers, bus mastering, DMA and interrupts of a real device are untested.
+- **Bus mastering and DMA** (`samples\pcidma`): `KernVMAlloc(size, OW32_VMA_FIXED | OW32_VMA_CONTIG, &lin, &phys, 0)`
+  gives a resident contiguous block and its physical address, which is what the device needs. Set bit 2 of the PCI
+  command register to let the device master the bus. Hand a descriptor to the device by writing the other fields
+  first and the OWN bit last, and use `volatile` accesses.
+- **Registers behind an index port** (RAP and RDP of the sample's card): a task-time access and an interrupt can
+  interleave, so an interrupt handler saves and restores the index. A bit such as the interrupt enable of CSR0 is
+  part of every write to that register: leaving it out turns the interrupt off.
+- **A shared PCI interrupt:** `SetIRQ` with the shared flag, level triggered, so the handler must say "not mine" when
+  its device has nothing pending, and must clear the device's flags or the line stays asserted. Follow the order
+  in "Interrupt time": the core saves the stack selector, then the handler is registered, then the device may interrupt.
+- Tested on one virtual PCI device (the PCnet card of VirtualBox) on one processor. Real PCI hardware, memory-mapped
+  registers that are written, and several processors are untested.
 
 ## Hardware interrupts
 
