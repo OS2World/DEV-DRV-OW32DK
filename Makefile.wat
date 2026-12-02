@@ -113,7 +113,27 @@ GCFLAGS32 = -i=$(GSRC) -i=$(KIT) -bt=os2 -3 -mf -ecc -s -zl -zc -zq -nt=_TEXT32 
 GOBJS = $(GBIN)\hdr.obj $(GBIN)\dma16.obj $(GBIN)\irq.obj $(GBIN)\intr.obj $(GBIN)\thunk.obj $(GBIN)\core32.obj $(GBIN)\tail.obj
 GHDRS = $(GSRC)\dma.h $(GSRC)\drvinit.h $(KIT)\ow32dk.h $(KIT)\ow32pci.h
 
-all: $(DRV) $(IFS) $(RDRV) $(SDRV) $(DPRV) $(DCLI) $(UDRV) $(NDRV) $(MDRV) $(GDRV) $(PDRV) .SYMBOLIC
+# ---- samples\gradd -------------------------------------------------------------
+# OpenGRADD: a GRADD display driver DLL (flat 32-bit, no 16-bit part, no thunk), its failing twin, a logging filter
+# (experimental), and the console test programs. Built with the DLL and program flags below, not with the driver flags.
+OGSRC = samples\gradd\src
+OGTST = samples\gradd\test
+OGBIN = bin\gradd
+OGDLL = $(OGBIN)\ogexampl.dll
+OGFAIL = $(OGBIN)\ogfail.dll
+OGFLT = $(OGBIN)\ogfilter.dll
+OGTEST = $(OGBIN)\ogtest.exe
+OGPROBE = $(OGBIN)\fbprobe.exe
+OGDFLAGS = -i=$(OGSRC) -i=$(WATCOM)\h -i=$(WATCOM)\h\os2 -bt=os2 -bd -zq -s -os -w3
+OGEFLAGS = -i=$(OGSRC) -i=$(WATCOM)\h -i=$(WATCOM)\h\os2 -bt=os2 -zq -w3
+OGHDRS = $(OGSRC)\og.h $(OGSRC)\og_vman.h $(OGSRC)\og_fbconf.h $(OGSRC)\og_log.h
+# example driver: code and data shared, resident and preloaded; the filter: shared
+OGEXATTR = segment type data shared resident preload segment type code shared resident preload
+OGFLATTR = segment type data shared segment type code shared
+OGCORE = $(OGBIN)\d\og_fbconf.obj $(OGBIN)\d\og_core.obj $(OGBIN)\d\og_proc.obj $(OGBIN)\d\og_vman.obj $(OGBIN)\d\og_pci.obj $(OGBIN)\d\og_names.obj
+OGCOREL = $(OGBIN)\d\og_fbconf.obj,$(OGBIN)\d\og_core.obj,$(OGBIN)\d\og_proc.obj,$(OGBIN)\d\og_vman.obj,$(OGBIN)\d\og_pci.obj,$(OGBIN)\d\og_names.obj
+
+all: $(DRV) $(IFS) $(RDRV) $(SDRV) $(DPRV) $(DCLI) $(UDRV) $(NDRV) $(MDRV) $(GDRV) $(PDRV) $(OGDLL) $(OGFAIL) $(OGFLT) $(OGTEST) $(OGPROBE) .SYMBOLIC
 
 $(DRV): $(OBJS)
 	$(LINK) @<<
@@ -846,6 +866,169 @@ $(GBIN)\core32.obj: $(GSRC)\core32.c $(GHDRS)
 	@if not exist $(GBIN) mkdir $(GBIN)
 	$(CC32) $(GCFLAGS32) -fo=$@ $(GSRC)\core32.c
 
+# ---- samples\gradd rules --------------------------------------------------
+$(OGBIN)\d\og_fbconf.obj: $(OGSRC)\og_fbconf.c $(OGHDRS)
+	@if not exist bin mkdir bin
+	@if not exist $(OGBIN) mkdir $(OGBIN)
+	@if not exist $(OGBIN)\d mkdir $(OGBIN)\d
+	@if not exist $(OGBIN)\e mkdir $(OGBIN)\e
+	$(CC32) $(OGDFLAGS) -fo=$@ $(OGSRC)\og_fbconf.c
+
+$(OGBIN)\d\og_core.obj: $(OGSRC)\og_core.c $(OGHDRS)
+	@if not exist bin mkdir bin
+	@if not exist $(OGBIN) mkdir $(OGBIN)
+	@if not exist $(OGBIN)\d mkdir $(OGBIN)\d
+	@if not exist $(OGBIN)\e mkdir $(OGBIN)\e
+	$(CC32) $(OGDFLAGS) -fo=$@ $(OGSRC)\og_core.c
+
+$(OGBIN)\d\og_proc.obj: $(OGSRC)\og_proc.c $(OGHDRS)
+	@if not exist bin mkdir bin
+	@if not exist $(OGBIN) mkdir $(OGBIN)
+	@if not exist $(OGBIN)\d mkdir $(OGBIN)\d
+	@if not exist $(OGBIN)\e mkdir $(OGBIN)\e
+	$(CC32) $(OGDFLAGS) -fo=$@ $(OGSRC)\og_proc.c
+
+$(OGBIN)\d\og_vman.obj: $(OGSRC)\og_vman.c $(OGHDRS)
+	@if not exist bin mkdir bin
+	@if not exist $(OGBIN) mkdir $(OGBIN)
+	@if not exist $(OGBIN)\d mkdir $(OGBIN)\d
+	@if not exist $(OGBIN)\e mkdir $(OGBIN)\e
+	$(CC32) $(OGDFLAGS) -fo=$@ $(OGSRC)\og_vman.c
+
+$(OGBIN)\d\og_pci.obj: $(OGSRC)\og_pci.c $(OGHDRS)
+	@if not exist bin mkdir bin
+	@if not exist $(OGBIN) mkdir $(OGBIN)
+	@if not exist $(OGBIN)\d mkdir $(OGBIN)\d
+	@if not exist $(OGBIN)\e mkdir $(OGBIN)\e
+	$(CC32) $(OGDFLAGS) -fo=$@ $(OGSRC)\og_pci.c
+
+$(OGBIN)\d\og_names.obj: $(OGSRC)\og_names.c $(OGHDRS)
+	@if not exist bin mkdir bin
+	@if not exist $(OGBIN) mkdir $(OGBIN)
+	@if not exist $(OGBIN)\d mkdir $(OGBIN)\d
+	@if not exist $(OGBIN)\e mkdir $(OGBIN)\e
+	$(CC32) $(OGDFLAGS) -fo=$@ $(OGSRC)\og_names.c
+
+$(OGBIN)\d\gradd_example.obj: $(OGSRC)\gradd_example.c $(OGHDRS)
+	@if not exist bin mkdir bin
+	@if not exist $(OGBIN) mkdir $(OGBIN)
+	@if not exist $(OGBIN)\d mkdir $(OGBIN)\d
+	@if not exist $(OGBIN)\e mkdir $(OGBIN)\e
+	$(CC32) $(OGDFLAGS) -fo=$@ $(OGSRC)\gradd_example.c
+
+$(OGBIN)\d\backend_example.obj: $(OGSRC)\backend_example.c $(OGHDRS)
+	@if not exist bin mkdir bin
+	@if not exist $(OGBIN) mkdir $(OGBIN)
+	@if not exist $(OGBIN)\d mkdir $(OGBIN)\d
+	@if not exist $(OGBIN)\e mkdir $(OGBIN)\e
+	$(CC32) $(OGDFLAGS) -fo=$@ $(OGSRC)\backend_example.c
+
+$(OGBIN)\d\og_log.obj: $(OGSRC)\og_log.c $(OGHDRS)
+	@if not exist bin mkdir bin
+	@if not exist $(OGBIN) mkdir $(OGBIN)
+	@if not exist $(OGBIN)\d mkdir $(OGBIN)\d
+	@if not exist $(OGBIN)\e mkdir $(OGBIN)\e
+	$(CC32) $(OGDFLAGS) -fo=$@ $(OGSRC)\og_log.c
+
+$(OGBIN)\d\gradd_filter.obj: $(OGSRC)\gradd_filter.c $(OGHDRS)
+	@if not exist bin mkdir bin
+	@if not exist $(OGBIN) mkdir $(OGBIN)
+	@if not exist $(OGBIN)\d mkdir $(OGBIN)\d
+	@if not exist $(OGBIN)\e mkdir $(OGBIN)\e
+	$(CC32) $(OGDFLAGS) -fo=$@ $(OGSRC)\gradd_filter.c
+
+$(OGBIN)\d\backend_fail.obj: $(OGSRC)\backend_example.c $(OGHDRS)
+	@if not exist bin mkdir bin
+	@if not exist $(OGBIN) mkdir $(OGBIN)
+	@if not exist $(OGBIN)\d mkdir $(OGBIN)\d
+	@if not exist $(OGBIN)\e mkdir $(OGBIN)\e
+	$(CC32) $(OGDFLAGS) -dOG_EXAMPLE_FAIL -fo=$@ $(OGSRC)\backend_example.c
+
+$(OGBIN)\d\og_r0.obj: $(OGSRC)\og_r0.asm
+	@if not exist bin mkdir bin
+	@if not exist $(OGBIN) mkdir $(OGBIN)
+	@if not exist $(OGBIN)\d mkdir $(OGBIN)\d
+	@if not exist $(OGBIN)\e mkdir $(OGBIN)\e
+	$(ASM) $(AFLAGS) -fo=$@ $(OGSRC)\og_r0.asm
+
+$(OGBIN)\e\og_vman.obj: $(OGSRC)\og_vman.c $(OGHDRS)
+	@if not exist bin mkdir bin
+	@if not exist $(OGBIN) mkdir $(OGBIN)
+	@if not exist $(OGBIN)\d mkdir $(OGBIN)\d
+	@if not exist $(OGBIN)\e mkdir $(OGBIN)\e
+	$(CC32) $(OGEFLAGS) -fo=$@ $(OGSRC)\og_vman.c
+
+$(OGBIN)\e\og_pci.obj: $(OGSRC)\og_pci.c $(OGHDRS)
+	@if not exist bin mkdir bin
+	@if not exist $(OGBIN) mkdir $(OGBIN)
+	@if not exist $(OGBIN)\d mkdir $(OGBIN)\d
+	@if not exist $(OGBIN)\e mkdir $(OGBIN)\e
+	$(CC32) $(OGEFLAGS) -fo=$@ $(OGSRC)\og_pci.c
+
+$(OGBIN)\e\og_log.obj: $(OGSRC)\og_log.c $(OGHDRS)
+	@if not exist bin mkdir bin
+	@if not exist $(OGBIN) mkdir $(OGBIN)
+	@if not exist $(OGBIN)\d mkdir $(OGBIN)\d
+	@if not exist $(OGBIN)\e mkdir $(OGBIN)\e
+	$(CC32) $(OGEFLAGS) -fo=$@ $(OGSRC)\og_log.c
+
+$(OGBIN)\e\og_fbconf.obj: $(OGSRC)\og_fbconf.c $(OGHDRS)
+	@if not exist bin mkdir bin
+	@if not exist $(OGBIN) mkdir $(OGBIN)
+	@if not exist $(OGBIN)\d mkdir $(OGBIN)\d
+	@if not exist $(OGBIN)\e mkdir $(OGBIN)\e
+	$(CC32) $(OGEFLAGS) -fo=$@ $(OGSRC)\og_fbconf.c
+
+$(OGBIN)\e\ogtest.obj: $(OGTST)\ogtest.c $(OGHDRS)
+	@if not exist bin mkdir bin
+	@if not exist $(OGBIN) mkdir $(OGBIN)
+	@if not exist $(OGBIN)\d mkdir $(OGBIN)\d
+	@if not exist $(OGBIN)\e mkdir $(OGBIN)\e
+	$(CC32) $(OGEFLAGS) -fo=$@ $(OGTST)\ogtest.c
+
+$(OGBIN)\e\fbprobe.obj: $(OGTST)\fbprobe.c $(OGHDRS)
+	@if not exist bin mkdir bin
+	@if not exist $(OGBIN) mkdir $(OGBIN)
+	@if not exist $(OGBIN)\d mkdir $(OGBIN)\d
+	@if not exist $(OGBIN)\e mkdir $(OGBIN)\e
+	$(CC32) $(OGEFLAGS) -fo=$@ $(OGTST)\fbprobe.c
+
+$(OGDLL): $(OGBIN)\d\gradd_example.obj $(OGBIN)\d\backend_example.obj $(OGCORE)
+	@if not exist bin mkdir bin
+	@if not exist $(OGBIN) mkdir $(OGBIN)
+	@if not exist $(OGBIN)\d mkdir $(OGBIN)\d
+	@if not exist $(OGBIN)\e mkdir $(OGBIN)\e
+	$(LINK) system os2v2_dll $(OGEXATTR) name $@ file $(OGBIN)\d\gradd_example.obj,$(OGBIN)\d\backend_example.obj,$(OGCOREL) option quiet,map=$(OGBIN)\ogexampl.map library os2386 export HWEntry.1 resident
+
+$(OGFAIL): $(OGBIN)\d\gradd_example.obj $(OGBIN)\d\backend_fail.obj $(OGCORE)
+	@if not exist bin mkdir bin
+	@if not exist $(OGBIN) mkdir $(OGBIN)
+	@if not exist $(OGBIN)\d mkdir $(OGBIN)\d
+	@if not exist $(OGBIN)\e mkdir $(OGBIN)\e
+	$(LINK) system os2v2_dll $(OGEXATTR) name $@ file $(OGBIN)\d\gradd_example.obj,$(OGBIN)\d\backend_fail.obj,$(OGCOREL) option quiet,map=$(OGBIN)\ogfail.map library os2386 export HWEntry.1 resident
+
+$(OGFLT): $(OGBIN)\d\og_r0.obj $(OGBIN)\d\gradd_filter.obj $(OGBIN)\d\og_log.obj $(OGBIN)\d\og_names.obj $(OGBIN)\d\og_vman.obj
+	@if not exist bin mkdir bin
+	@if not exist $(OGBIN) mkdir $(OGBIN)
+	@if not exist $(OGBIN)\d mkdir $(OGBIN)\d
+	@if not exist $(OGBIN)\e mkdir $(OGBIN)\e
+	$(LINK) system os2v2_dll $(OGFLATTR) name $@ file $(OGBIN)\d\og_r0.obj,$(OGBIN)\d\gradd_filter.obj,$(OGBIN)\d\og_log.obj,$(OGBIN)\d\og_names.obj,$(OGBIN)\d\og_vman.obj option quiet,map=$(OGBIN)\ogfilter.map library os2386 export HWEntry.1 resident
+
+$(OGTEST): $(OGBIN)\e\ogtest.obj $(OGBIN)\e\og_vman.obj $(OGBIN)\e\og_pci.obj $(OGBIN)\e\og_log.obj $(OGBIN)\e\og_fbconf.obj
+	@if not exist bin mkdir bin
+	@if not exist $(OGBIN) mkdir $(OGBIN)
+	@if not exist $(OGBIN)\d mkdir $(OGBIN)\d
+	@if not exist $(OGBIN)\e mkdir $(OGBIN)\e
+	$(LINK) system os2v2 name $@ file $(OGBIN)\e\ogtest.obj,$(OGBIN)\e\og_vman.obj,$(OGBIN)\e\og_pci.obj,$(OGBIN)\e\og_log.obj,$(OGBIN)\e\og_fbconf.obj option quiet
+
+$(OGPROBE): $(OGBIN)\e\fbprobe.obj $(OGBIN)\e\og_vman.obj $(OGBIN)\e\og_pci.obj
+	@if not exist bin mkdir bin
+	@if not exist $(OGBIN) mkdir $(OGBIN)
+	@if not exist $(OGBIN)\d mkdir $(OGBIN)\d
+	@if not exist $(OGBIN)\e mkdir $(OGBIN)\e
+	$(LINK) system os2v2 name $@ file $(OGBIN)\e\fbprobe.obj,$(OGBIN)\e\og_vman.obj,$(OGBIN)\e\og_pci.obj option quiet
+
+
 clean: .SYMBOLIC
 	@if exist bin\pdd\*.* del /q bin\pdd\*.* > nul
 	@if exist bin\pdd rmdir bin\pdd
@@ -867,4 +1050,10 @@ clean: .SYMBOLIC
 	@if exist bin\pcidma rmdir bin\pcidma
 	@if exist bin\pcnet\*.* del /q bin\pcnet\*.* > nul
 	@if exist bin\pcnet rmdir bin\pcnet
+	@if exist bin\gradd\d\*.* del /q bin\gradd\d\*.* > nul
+	@if exist bin\gradd\d rmdir bin\gradd\d
+	@if exist bin\gradd\e\*.* del /q bin\gradd\e\*.* > nul
+	@if exist bin\gradd\e rmdir bin\gradd\e
+	@if exist bin\gradd\*.* del /q bin\gradd\*.* > nul
+	@if exist bin\gradd rmdir bin\gradd
 	@if exist bin rmdir bin

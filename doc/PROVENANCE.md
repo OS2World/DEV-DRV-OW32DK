@@ -57,6 +57,31 @@ offsets and record details were confirmed by experiment.
 
 Everything else was found by experiment on the VM (see `ARCHITECTURE.md`).
 
+## OpenGRADD sample (`samples\gradd`)
+
+New work (BSD 3-clause, "OpenGRADD contributors" in the file headers). Developed under clean-room rules: the implementer
+wrote from an interface specification and from its own measurements on running systems (`OG_` names, Open Watcom's `os2.h`, no IBM
+Toolkit or DDK header or text). Open Watcom headers and libraries, the output of its own test programs and its own listings were the
+only other inputs.
+
+Two other projects were permitted by the owner as references later, and parts of them were read (the project is therefore no
+longer clean-room with respect to them): a framebuffer GRADD of another author (BSD 3-clause, relicensed from GPLv2+ by that
+author, as relayed by the owner; its author could not be reached for written confirmation) and the BSD 3-clause GRADD filter
+`DRV-VIDEO-GRADD-sssbbacc` (its folder of IBM DDK headers was not read). **Only ideas were taken, no code:** linker flags
+for the objects, locking the module's pages once at start-up, keeping logging off the hot paths, the register calling
+convention for the VMAN helpers (also measured here), and how a filter keeps the next entry of the chain. A line-by-line comparison
+of all sources, tests and the makefile (lines of 28 or more characters) against both projects, made on 2026-12-01, finds one shared
+line, a standard assembler segment directive. A low-memory table scan in the probe program `fbprobe`, which was derived from the first project, was removed.
+
+| Source | License | What was used |
+|---|---|---|
+| OpenGRADD interface specification, written separately by the owner's specification writer from public documents and measurements | the owner's; not part of this repository (yet) | the commands, structures and return codes of the interface; the helper functions of VMAN |
+| the framebuffer GRADD and the BSD 3-clause filter named above | BSD 3-clause (the first by relayed permission) | ideas only, see above |
+| Intel's public display documentation for the plane registers (general knowledge; used in `fbprobe -i` to read pipe A) | documentation | the register offsets of the primary plane |
+| measurements on one real UEFI computer and on a virtual machine | | everything else: the behaviour at ring 0, the process table, the pixel format |
+
+A checklist for an independent reviewer who has not seen those two projects is in `samples\gradd\REVIEW-CHECKLIST.md`.
+
 ## The Drv32 and Drv16 kits
 
 No file, header or library of David Azarewicz's Drv32 or Drv16 kits is included, linked or needed, and their sources

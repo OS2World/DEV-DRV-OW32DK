@@ -36,6 +36,7 @@ A driver built with it is one mixed module: a thin 16-bit part, because the kern
 | [`samples\ndis\`](samples/ndis/README.md) | `OW32NIC.SYS`, a network adapter driver (NDIS 2.0.1 MAC) with no hardware: TCP/IP binds it as a second interface and `ping` is answered by a pretend neighbour in the 32-bit core |
 | [`samples\pcidma\`](samples/pcidma/README.md) | `OW32DMA.SYS`: a PCI device driven from the 32-bit core: bus mastering, contiguous DMA memory, descriptor rings and a shared PCI interrupt, with the PCnet card of a virtual machine in its internal loopback |
 | [`samples\pcnet\`](samples/pcnet/README.md) | `OW32PCN.SYS`: a real network adapter driver (NDIS 2.0.1 MAC) for the PCnet-PCI II card of a virtual machine: frames by DMA rings, the card's PCI interrupt, `ping` through the card |
+| [`samples\gradd\`](samples/gradd/README.md) | `OGEXAMPL.DLL`: **OpenGRADD**, a GRADD display driver (a flat 32-bit DLL called by the video manager, not a device driver). It adopts the framebuffer that UEFI firmware has already set up, tells the video manager about it and lets the system draw. Shows the rules for 32-bit code that the kernel side calls at ring 0. Tried on one real UEFI computer; an experimental logging filter is included and does not work in a real chain |
 | `doc\` | architecture and rules, provenance, changes |
 
 ## Using the kit in a driver

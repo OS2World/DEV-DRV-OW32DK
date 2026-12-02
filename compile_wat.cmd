@@ -23,7 +23,9 @@ if not exist bin\notify\ow32ntf.sys goto missing_output
 if not exist bin\ndis\ow32nic.sys goto missing_output
 if not exist bin\pcidma\ow32dma.sys goto missing_output
 if not exist bin\pcnet\ow32pcn.sys goto missing_output
-echo OK: bin\pdd\ow32pdd.sys bin\ifs\sample32.ifs bin\ramdisk\ow32ram.sys bin\serial\ow32ser.sys bin\idc\ow32idcp.sys bin\idc\ow32idcc.sys bin\usb\ow32usb.sys bin\notify\ow32ntf.sys bin\ndis\ow32nic.sys bin\pcidma\ow32dma.sys bin\pcnet\ow32pcn.sys
+if not exist bin\gradd\ogexampl.dll goto missing_output
+if not exist bin\gradd\ogtest.exe goto missing_output
+echo OK: bin\pdd\ow32pdd.sys bin\ifs\sample32.ifs bin\ramdisk\ow32ram.sys bin\serial\ow32ser.sys bin\idc\ow32idcp.sys bin\idc\ow32idcc.sys bin\usb\ow32usb.sys bin\notify\ow32ntf.sys bin\ndis\ow32nic.sys bin\pcidma\ow32dma.sys bin\pcnet\ow32pcn.sys bin\gradd\ogexampl.dll bin\gradd\ogtest.exe
 dir bin\pdd\ow32pdd.sys
 dir bin\ifs\sample32.ifs
 dir bin\ramdisk\ow32ram.sys
@@ -35,6 +37,8 @@ dir bin\notify\ow32ntf.sys
 dir bin\ndis\ow32nic.sys
 dir bin\pcidma\ow32dma.sys
 dir bin\pcnet\ow32pcn.sys
+dir bin\gradd\ogexampl.dll
+dir bin\gradd\ogtest.exe
 echo Build log: compile.log
 exit 0
 
