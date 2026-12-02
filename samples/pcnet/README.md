@@ -100,7 +100,7 @@ snapshot, back up both files, and be sure you can reach a command prompt with Al
 6. Reboot.
 
 To undo it, restore the two backups. If the section is missing the driver prints a message at boot and does not stay
-loaded. If no PCnet card is found the driver stays loaded but the bind fails (this case was not tried).
+loaded; OS/2 then stops at `SYS1201 ... was not installed` and waits for Enter (seen in the tests). If no PCnet card is found the driver stays loaded but the bind fails (this case was not tried).
 
 ## Test
 
