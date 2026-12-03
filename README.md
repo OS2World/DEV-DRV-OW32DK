@@ -67,6 +67,22 @@ learned from a trap.
 
 ## Build
 
+**What the build machine needs.** An ArcaOS or OS/2 machine with:
+
+- **Open Watcom 2.0 in `C:\WATCOM`**, with `wcc`, `wcc386`, `wasm`, `wlink` and `wmake` in `BINP`, and `BINW` and `EDDAT`
+  (the OS/2-hosted build). This is all that the drivers and OpenGRADD (including its `ogtest.exe` and `fbprobe.exe`) need.
+  The 16-bit headers used by the file system sample (`%WATCOM%\h\os21x`) come with Open Watcom. If Open Watcom is
+  somewhere else, change `set WATCOM=` in `compile_wat.cmd` and `WATCOM =` in `Makefile.wat`.
+- **GCC 9 for OS/2 (kLIBC) in `C:\usr`**, only for the test programs of the other samples (`pddtest`, `pcnstat`,
+  `dmatest` and so on). Each `samples\<name>\test` folder has a `compile_gcc.cmd`. It links with Open Watcom's linker
+  (`EMXOMFLD_TYPE=WLINK`, `EMXOMFLD_LINKER=wl.exe`, `EMXOMFLD_PRELINK=0`, `-Zomf`), so Open Watcom is needed for it too.
+- No IBM DDK, no third-party driver kit and no other library or tool.
+
+To run a driver you also need a test machine, preferably an ArcaOS 5.x virtual machine with a snapshot. The PCI and DMA
+sample and the PCnet network sample need the PCnet-PCI II (Am79C970A) card that VirtualBox offers, and the USB sample
+needs a USB device to move data. Each sample's README says what else it needs. Built and tested on ArcaOS 5.1.2 with
+Open Watcom 2 and GCC 9.
+
 From the project root on ArcaOS:
 
 ```text
