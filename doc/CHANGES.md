@@ -1,8 +1,11 @@
-# Unreleased
+# Release 0.23 (2026-12-02)
+
+There is no change to the kit that existing drivers must follow. New is one sample that is not a device driver: OpenGRADD.
 
 - New sample `samples\gradd`: OpenGRADD, a GRADD display driver DLL (flat 32-bit, called by the video manager at ring 0), with console tests,
   a probe for the firmware framebuffer and an experimental logging filter. It ran the ArcaOS desktop on one real UEFI computer.
   It is built by `compile_wat.cmd` into `bin\gradd`. No change to the kit.
+- All samples have version 0.23.
 
 # Release 0.22 (2026-12-01)
 
