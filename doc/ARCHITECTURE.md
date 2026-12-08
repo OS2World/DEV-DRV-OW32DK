@@ -115,7 +115,7 @@ which the thunk routines leave alone; a far jump through `Dos32FlatCS` goes back
 - Call it only from the core, while it runs inside `CALL32`.
 - `ow32_down` runs with SS != DS on the thunk stack: keep it small and build it with `-zu`.
 - Pointers cross as 16:16 values that the 16-bit side already knows (for example a field of the call record or of the
-  driver's data). The kit has no flat-to-16:16 conversion yet.
+  driver's data). For anything in the driver's data segment, `kit\ow32seg.h` computes it from a flat address.
 - Tested only with DevHelp `VirtToLin`. A DevHelp that blocks, and any call at interrupt time, is untested.
 
 ## Interrupt time: CALL32I

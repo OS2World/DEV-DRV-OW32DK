@@ -1,3 +1,16 @@
+# Release 0.24 (2026-12-07)
+
+New kit files; nothing that existing drivers must change.
+
+- `kit\ow32rt.h`, `kit\ow32rt.c`: a small C runtime for the 32-bit core (`ow32_mem*`, `ow32_str*`,
+  `ow32_snprintf`).
+- `kit\ow32seg.h`: the 16:16 address of data in the driver's data segment, from its flat address.
+- `kit\timer.asm`, `kit\ow32timer.h`: a periodic timer that calls `core_interrupt`.
+- `kit\ow32file.h`: read a file while a `DEVICE=` driver initializes.
+- New sample `samples\kitsvc` (`OW32SVC.SYS`) that tests the four. Tested on 2026-12-07 in the ArcaOS 5.1.2
+  virtual machine with one virtual processor; not on several processors or a real computer.
+- All samples have version 0.24.
+
 # Release 0.23 (2026-12-02)
 
 There is no change to the kit that existing drivers must follow. New is one sample that is not a device driver: OpenGRADD.

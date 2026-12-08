@@ -82,6 +82,13 @@ line, a standard assembler segment directive. A low-memory table scan in the pro
 
 A checklist for an independent reviewer who has not seen those two projects is in `samples\gradd\REVIEW-CHECKLIST.md`.
 
+## Kit services (`kit\ow32rt.c`, `ow32seg.h`, `timer.asm`, `ow32file.h`)
+
+New code. The runtime functions follow the behaviour of the C standard functions of the same name, checked
+against the C library of GCC. DevHelp `TickCount` (33h) and `ResetTimer` (1Eh) are as described in IBM's
+Physical Device Driver Reference; `DosOpen`, `DosRead` and `DosClose` are the 16-bit OS/2 calls permitted at
+driver initialization.
+
 ## The Drv32 and Drv16 kits
 
 No file, header or library of David Azarewicz's Drv32 or Drv16 kits is included, linked or needed, and their sources

@@ -113,6 +113,15 @@ GCFLAGS32 = -i=$(GSRC) -i=$(KIT) -bt=os2 -3 -mf -ecc -s -zl -zc -zq -nt=_TEXT32 
 GOBJS = $(GBIN)\hdr.obj $(GBIN)\dma16.obj $(GBIN)\irq.obj $(GBIN)\intr.obj $(GBIN)\thunk.obj $(GBIN)\core32.obj $(GBIN)\tail.obj
 GHDRS = $(GSRC)\dma.h $(GSRC)\drvinit.h $(KIT)\ow32dk.h $(KIT)\ow32pci.h
 
+# ---- samples\kitsvc -----------------------------------------------------------
+VSRC = samples\kitsvc\src
+VBIN = bin\kitsvc
+VDRV = $(VBIN)\ow32svc.sys
+VCFLAGS = -i=$(VSRC) -i=$(KIT) -bt=os2 -ms -3 -s -zu -zl -zp1 -zq -wx
+VCFLAGS32 = -i=$(VSRC) -i=$(KIT) -i=$(WATCOM)\h -bt=os2 -3 -mf -ecc -s -zl -zc -zq -nt=_TEXT32 -nc=CODE -nd=C32 -wx
+VOBJS = $(VBIN)\hdr.obj $(VBIN)\svc16.obj $(VBIN)\timer.obj $(VBIN)\intr.obj $(VBIN)\thunk.obj $(VBIN)\core32.obj $(VBIN)\ow32rt.obj $(VBIN)\tail.obj
+VHDRS = $(VSRC)\svc.h $(VSRC)\drvinit.h $(KIT)\ow32dk.h $(KIT)\ow32rt.h $(KIT)\ow32seg.h $(KIT)\ow32timer.h $(KIT)\ow32file.h
+
 # ---- samples\gradd -------------------------------------------------------------
 # OpenGRADD: a GRADD display driver DLL (flat 32-bit, no 16-bit part, no thunk), its failing twin, a logging filter
 # (experimental), and the console test programs. Built with the DLL and program flags below, not with the driver flags.
@@ -133,7 +142,7 @@ OGFLATTR = segment type data shared segment type code shared
 OGCORE = $(OGBIN)\d\og_fbconf.obj $(OGBIN)\d\og_core.obj $(OGBIN)\d\og_proc.obj $(OGBIN)\d\og_vman.obj $(OGBIN)\d\og_pci.obj $(OGBIN)\d\og_names.obj
 OGCOREL = $(OGBIN)\d\og_fbconf.obj,$(OGBIN)\d\og_core.obj,$(OGBIN)\d\og_proc.obj,$(OGBIN)\d\og_vman.obj,$(OGBIN)\d\og_pci.obj,$(OGBIN)\d\og_names.obj
 
-all: $(DRV) $(IFS) $(RDRV) $(SDRV) $(DPRV) $(DCLI) $(UDRV) $(NDRV) $(MDRV) $(GDRV) $(PDRV) $(OGDLL) $(OGFAIL) $(OGFLT) $(OGTEST) $(OGPROBE) .SYMBOLIC
+all: $(DRV) $(IFS) $(RDRV) $(SDRV) $(DPRV) $(DCLI) $(UDRV) $(NDRV) $(MDRV) $(GDRV) $(PDRV) $(VDRV) $(OGDLL) $(OGFAIL) $(OGFLT) $(OGTEST) $(OGPROBE) .SYMBOLIC
 
 $(DRV): $(OBJS)
 	$(LINK) @<<
@@ -144,7 +153,7 @@ option nodefaultlibs
 option stack=0
 option quiet
 option map=$(BIN)\ow32pdd.map
-option description '@#OS2World:0.23#@OW32DK sample device driver with a 32-bit core'
+option description '@#OS2World:0.24#@OW32DK sample device driver with a 32-bit core'
 segment type CODE PRELOAD EXECUTEREAD SHARED
 segment type DATA PRELOAD SHARED
 import DOSWRITE DOSCALLS.138
@@ -237,7 +246,7 @@ option nodefaultlibs
 option stack=0
 option quiet
 option map=$(IBIN)\sample32.map
-option description '@#OS2World:0.23#@OW32DK sample file system with a 32-bit core'
+option description '@#OS2World:0.24#@OW32DK sample file system with a 32-bit core'
 segment type CODE PRELOAD EXECUTEREAD SHARED
 segment type DATA PRELOAD SHARED
 import DOSWRITE DOSCALLS.138
@@ -286,7 +295,7 @@ option nodefaultlibs
 option stack=0
 option quiet
 option map=$(RBIN)\ow32ram.map
-option description '@#OS2World:0.23#@OW32DK sample RAM disk with a 32-bit core'
+option description '@#OS2World:0.24#@OW32DK sample RAM disk with a 32-bit core'
 segment type CODE PRELOAD EXECUTEREAD SHARED
 segment type DATA PRELOAD SHARED
 import DOSWRITE DOSCALLS.138
@@ -347,7 +356,7 @@ option nodefaultlibs
 option stack=0
 option quiet
 option map=$(SBIN)\ow32ser.map
-option description '@#OS2World:0.23#@OW32DK sample serial port driver with a 32-bit core'
+option description '@#OS2World:0.24#@OW32DK sample serial port driver with a 32-bit core'
 segment type CODE PRELOAD EXECUTEREAD SHARED
 segment type DATA PRELOAD SHARED
 import DOSWRITE DOSCALLS.138
@@ -428,7 +437,7 @@ import KernSelToFlat KEE.66
 import KernThunkStackTo16 KEE.40
 import KernThunkStackTo32 KEE.41
 option map=$(DBIN)\ow32idcp.map
-option description '@#OS2World:0.23#@OW32DK IDC sample, provider'
+option description '@#OS2World:0.24#@OW32DK IDC sample, provider'
 file $(DBIN)\prov.obj
 file $(DBIN)\prov16.obj
 file $(DBIN)\thunk.obj
@@ -456,7 +465,7 @@ import KernSelToFlat KEE.66
 import KernThunkStackTo16 KEE.40
 import KernThunkStackTo32 KEE.41
 option map=$(DBIN)\ow32idcc.map
-option description '@#OS2World:0.23#@OW32DK IDC sample, client'
+option description '@#OS2World:0.24#@OW32DK IDC sample, client'
 file $(DBIN)\clhdr.obj
 file $(DBIN)\cli16.obj
 file $(DBIN)\clidc.obj
@@ -525,7 +534,7 @@ option nodefaultlibs
 option stack=0
 option quiet
 option map=$(UBIN)\ow32usb.map
-option description '@#OS2World:0.23#@OW32DK USB client sample with a 32-bit core'
+option description '@#OS2World:0.24#@OW32DK USB client sample with a 32-bit core'
 segment type CODE PRELOAD EXECUTEREAD SHARED
 segment type DATA PRELOAD SHARED
 import DOSWRITE DOSCALLS.138
@@ -579,7 +588,7 @@ option nodefaultlibs
 option stack=0
 option quiet
 option map=$(NBIN)\ow32ntf.map
-option description '@#OS2World:0.23#@OW32DK waiting and notification sample'
+option description '@#OS2World:0.24#@OW32DK waiting and notification sample'
 segment type CODE PRELOAD EXECUTEREAD SHARED
 segment type DATA PRELOAD SHARED
 import DOSWRITE DOSCALLS.138
@@ -653,7 +662,7 @@ option nodefaultlibs
 option stack=0
 option quiet
 option map=$(MBIN)\ow32nic.map
-option description '@#OS2World:0.23#@OW32DK sample network adapter driver (NDIS 2.0.1 MAC) with a 32-bit core'
+option description '@#OS2World:0.24#@OW32DK sample network adapter driver (NDIS 2.0.1 MAC) with a 32-bit core'
 segment type CODE PRELOAD EXECUTEREAD SHARED
 segment type DATA PRELOAD SHARED
 library $(WATCOM)\lib286\os2\os2.lib
@@ -723,7 +732,7 @@ option nodefaultlibs
 option stack=0
 option quiet
 option map=$(PBIN)\ow32pcn.map
-option description '@#OS2World:0.23#@OW32DK sample PCnet network adapter driver (NDIS 2.0.1 MAC) with DMA and a PCI interrupt'
+option description '@#OS2World:0.24#@OW32DK sample PCnet network adapter driver (NDIS 2.0.1 MAC) with DMA and a PCI interrupt'
 segment type CODE PRELOAD EXECUTEREAD SHARED
 segment type DATA PRELOAD SHARED
 library $(WATCOM)\lib286\os2\os2.lib
@@ -805,7 +814,7 @@ option nodefaultlibs
 option stack=0
 option quiet
 option map=$(GBIN)\ow32dma.map
-option description '@#OS2World:0.23#@OW32DK sample PCI and DMA device driver with a 32-bit core'
+option description '@#OS2World:0.24#@OW32DK sample PCI and DMA device driver with a 32-bit core'
 segment type CODE PRELOAD EXECUTEREAD SHARED
 segment type DATA PRELOAD SHARED
 library $(WATCOM)\lib286\os2\os2.lib
@@ -865,6 +874,77 @@ $(GBIN)\core32.obj: $(GSRC)\core32.c $(GHDRS)
 	@if not exist bin mkdir bin
 	@if not exist $(GBIN) mkdir $(GBIN)
 	$(CC32) $(GCFLAGS32) -fo=$@ $(GSRC)\core32.c
+
+$(VDRV): $(VOBJS)
+	$(LINK) @<<
+format os2 lx phys
+name $(VDRV)
+option mixed1632
+option nodefaultlibs
+option stack=0
+option quiet
+option map=$(VBIN)\ow32svc.map
+option description '@#OS2World:0.24#@OW32DK kit services sample driver with a 32-bit core'
+segment type CODE PRELOAD EXECUTEREAD SHARED
+segment type DATA PRELOAD SHARED
+library $(WATCOM)\lib286\os2\os2.lib
+import Dos32FlatCS DOSCALLS.369
+import Dos32FlatDS DOSCALLS.370
+import _KernCopyIn KEE.50
+import _KernCopyOut KEE.51
+import _KernSelToFlat KEE.66
+import KernSelToFlat KEE.66
+import KernThunkStackTo16 KEE.40
+import KernThunkStackTo32 KEE.41
+file $(VBIN)\hdr.obj
+file $(VBIN)\svc16.obj
+file $(VBIN)\timer.obj
+file $(VBIN)\intr.obj
+file $(VBIN)\thunk.obj
+file $(VBIN)\core32.obj
+file $(VBIN)\ow32rt.obj
+file $(VBIN)\tail.obj
+<<
+
+$(VBIN)\hdr.obj: $(VSRC)\hdr.asm
+	@if not exist bin mkdir bin
+	@if not exist $(VBIN) mkdir $(VBIN)
+	$(ASM) $(AFLAGS) -fo=$@ $(VSRC)\hdr.asm
+
+$(VBIN)\tail.obj: $(VSRC)\tail.asm
+	@if not exist bin mkdir bin
+	@if not exist $(VBIN) mkdir $(VBIN)
+	$(ASM) $(AFLAGS) -fo=$@ $(VSRC)\tail.asm
+
+$(VBIN)\thunk.obj: $(KIT)\thunk.asm
+	@if not exist bin mkdir bin
+	@if not exist $(VBIN) mkdir $(VBIN)
+	$(ASM) $(AFLAGS) -fo=$@ $(KIT)\thunk.asm
+
+$(VBIN)\intr.obj: $(KIT)\intr.asm
+	@if not exist bin mkdir bin
+	@if not exist $(VBIN) mkdir $(VBIN)
+	$(ASM) $(AFLAGS) -fo=$@ $(KIT)\intr.asm
+
+$(VBIN)\timer.obj: $(KIT)\timer.asm
+	@if not exist bin mkdir bin
+	@if not exist $(VBIN) mkdir $(VBIN)
+	$(ASM) $(AFLAGS) -fo=$@ $(KIT)\timer.asm
+
+$(VBIN)\svc16.obj: $(VSRC)\svc16.c $(VHDRS)
+	@if not exist bin mkdir bin
+	@if not exist $(VBIN) mkdir $(VBIN)
+	$(CC) $(VCFLAGS) -fo=$@ $(VSRC)\svc16.c
+
+$(VBIN)\core32.obj: $(VSRC)\core32.c $(VHDRS)
+	@if not exist bin mkdir bin
+	@if not exist $(VBIN) mkdir $(VBIN)
+	$(CC32) $(VCFLAGS32) -fo=$@ $(VSRC)\core32.c
+
+$(VBIN)\ow32rt.obj: $(KIT)\ow32rt.c $(KIT)\ow32rt.h
+	@if not exist bin mkdir bin
+	@if not exist $(VBIN) mkdir $(VBIN)
+	$(CC32) $(VCFLAGS32) -fo=$@ $(KIT)\ow32rt.c
 
 # ---- samples\gradd rules --------------------------------------------------
 $(OGBIN)\d\og_fbconf.obj: $(OGSRC)\og_fbconf.c $(OGHDRS)
@@ -1048,6 +1128,8 @@ clean: .SYMBOLIC
 	@if exist bin\ndis rmdir bin\ndis
 	@if exist bin\pcidma\*.* del /q bin\pcidma\*.* > nul
 	@if exist bin\pcidma rmdir bin\pcidma
+	@if exist bin\kitsvc\*.* del /q bin\kitsvc\*.* > nul
+	@if exist bin\kitsvc rmdir bin\kitsvc
 	@if exist bin\pcnet\*.* del /q bin\pcnet\*.* > nul
 	@if exist bin\pcnet rmdir bin\pcnet
 	@if exist bin\gradd\d\*.* del /q bin\gradd\d\*.* > nul
